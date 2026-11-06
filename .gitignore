@@ -1,0 +1,10 @@
+runtime/
+lumi/
+.env
+*.db
+*.db-wal
+*.db-shm
+*.log
+__pycache__/
+*.pem
+*.key

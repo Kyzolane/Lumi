@@ -1,0 +1,5 @@
+FROM soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78
+COPY requirements-runtime.txt /tmp/lumi-requirements.txt
+RUN python -m pip install --no-cache-dir -r /tmp/lumi-requirements.txt
+# ffmpeg is already present in the pinned base. Install yt-dlp outside the data mount.
+RUN python -c "import urllib.request,hashlib,pathlib; base='https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/'; data=urllib.request.urlopen(base+'yt-dlp').read(); sums=urllib.request.urlopen(base+'SHA2-256SUMS').read().decode(); expected=next(line.split()[0] for line in sums.splitlines() if line.split()[-1].lstrip('*')=='yt-dlp'); assert hashlib.sha256(data).hexdigest()==expected; p=pathlib.Path('/usr/local/bin/yt-dlp'); p.write_bytes(data); p.chmod(0o755)"
