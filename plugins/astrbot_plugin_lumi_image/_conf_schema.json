@@ -1,0 +1,17 @@
+{
+  "provider_id": {
+    "description": "OAuth 模型提供商 ID",
+    "type": "string",
+    "default": "oauth_plug_openai_codex/gpt-5.6-sol",
+    "hint": "复用已有授权，不复制或自行刷新令牌"
+  },
+  "allowed_sessions": {
+    "description": "允许使用生图的私人会话",
+    "type": "list",
+    "default": [
+      "qq-napcat:FriendMessage:869800068",
+      "weixin_personal_joux:FriendMessage:o9cq804b4Y35KZzKqFwzcMmCIpxg@im.wechat"
+    ],
+    "hint": "精确匹配会话 ID，默认只允许当前用户的 QQ 和微信私聊"
+  }
+}

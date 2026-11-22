@@ -1,0 +1,33 @@
+{
+  "host": "YOUR_SERVER_IP",
+  "port": 22,
+  "username": "ubuntu",
+  "private_key_path": "C:\\path\\to\\your\\ssh_private_key",
+  "private_key_passphrase": "",
+  "known_hosts_path": "C:\\path\\to\\your\\known_hosts",
+  "extra_python_paths": [],
+  "python_exe": "python",
+  "tunnels": {
+    "astrbot": {
+      "label": "AstrBot",
+      "local_host": "127.0.0.1",
+      "local_port": 16185,
+      "remote_host": "127.0.0.1",
+      "remote_port": 6185
+    },
+    "snowluma": {
+      "label": "SnowLuma noVNC",
+      "local_host": "127.0.0.1",
+      "local_port": 16081,
+      "remote_host": "127.0.0.1",
+      "remote_port": 6081
+    },
+    "snowluma_webui": {
+      "label": "SnowLuma WebUI",
+      "local_host": "127.0.0.1",
+      "local_port": 15099,
+      "remote_host": "127.0.0.1",
+      "remote_port": 5099
+    }
+  }
+}

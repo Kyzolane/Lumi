@@ -1,0 +1,26 @@
+{
+  "api_key": {
+    "type": "string",
+    "description": "BreezeBlue API Key",
+    "default": "",
+    "obvious_hint": true
+  },
+  "voice_id": {
+    "type": "string",
+    "description": "BreezeBlue 已保存音色的 Voice ID",
+    "default": ""
+  },
+  "allowed_groups": {
+    "description": "允许使用语音的 QQ 群号，用逗号或空格分隔。仅管理员本人可触发。",
+    "default": "",
+    "type": "string"
+  },
+  "group_permissions": {
+    "type": "list",
+    "items": {
+      "type": "string"
+    },
+    "description": "逐群语音权限，每行添加一条：群号:仅管理员 或 群号:全体成员。仅管理员指 Lumi 的主人账号。",
+    "default": []
+  }
+}

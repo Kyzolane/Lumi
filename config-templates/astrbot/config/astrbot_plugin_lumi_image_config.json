@@ -1,0 +1,9 @@
+{
+  "provider_id": "oauth_plug_openai_codex/gpt-6.1-sol",
+  "allowed_sessions": [
+    "qq-napcat:FriendMessage:869800068",
+    "weixin_personal_joux:FriendMessage:o9cq804b4Y35KZzKqFwzcMmCIpxg@im.wechat",
+    "qq-napcat:GroupMessage:965114687",
+    "qq-napcat:GroupMessage:940677833"
+  ]
+}

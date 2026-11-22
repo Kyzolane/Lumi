@@ -1,0 +1,106 @@
+{
+  "snapshot_date": "2026-11-22",
+  "snapshot_timestamp_utc": "2026-11-22T13:13:32.457346+00:00",
+  "timezone": "Asia/Shanghai",
+  "plugins": [
+    {
+      "directory": "astrbot_plugin_anysearch",
+      "version": "v0.3",
+      "author": "AgIzT",
+      "repo": "https://github.com/AgIzT/astrbot_plugin_anysearch",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_bilibili_ai_bot",
+      "version": "1.7.3",
+      "author": "chenluQwQ,claude",
+      "repo": "https://github.com/chenluQwQ/astrbot_plugin_bilibili_ai_bot",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_codex_oauth_plug",
+      "version": "v0.4.2",
+      "author": "RhoninSeiei",
+      "repo": "https://github.com/RhoninSeiei/astrbot_plugin_codex_oauth_plug",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_livingmemory",
+      "version": "2.9.0",
+      "author": "lxfight",
+      "repo": "https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_lumi_breeze",
+      "version": "v0.1.0",
+      "author": "Lumi",
+      "repo": null,
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_lumi_image",
+      "version": "1.0.1",
+      "author": "Lumi local",
+      "repo": null,
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_meme_manager",
+      "version": "5.3.3",
+      "author": "anka",
+      "repo": "https://github.com/anka-afk/astrbot_plugin_meme_manager",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_self_learning",
+      "version": "4.7.2",
+      "author": "NickMo, EterUltimate",
+      "repo": "https://github.com/NickCharlie/astrbot_plugin_self_learning",
+      "upstream_commit": null
+    },
+    {
+      "directory": "astrbot_plugin_steam_price_heybox",
+      "version": "1.3.0",
+      "author": "penguin-madagascar",
+      "repo": "https://github.com/penguin-madagascar/astrbot_plugin_steam_price_heybox",
+      "upstream_commit": null
+    }
+  ],
+  "containers": {
+    "astrbot": {
+      "digest": "soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78",
+      "restart_policy": {
+        "Name": "always",
+        "MaximumRetryCount": 0
+      },
+      "environment": {
+        "TZ": "Asia/Shanghai"
+      }
+    },
+    "snowluma-trial": {
+      "digest": "motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667",
+      "restart_policy": {
+        "Name": "unless-stopped",
+        "MaximumRetryCount": 0
+      },
+      "environment": {
+        "SNOWLUMA_WEBUI_HOST": "0.0.0.0",
+        "SNOWLUMA_WEBUI_PORT": "5099",
+        "SNOWLUMA_QQ_FLAGS": "--disable-gpu --disable-software-rasterizer --disable-gpu-compositing",
+        "TZ": "Asia/Shanghai",
+        "SNOWLUMA_LOG_LEVEL": "info",
+        "SNOWLUMA_SCREEN": "1920x1080x24",
+        "SNOWLUMA_HOOK_AUTOLOAD": "1"
+      }
+    }
+  },
+  "excluded": [
+    "聊天记录与记忆数据库 (data_v4.db 除 personas 外)",
+    "知识库与运行附件 (knowledge_base, attachments, generated, temp)",
+    "AstrBot 插件市场缓存 (plugins.json)",
+    "QQ / 微信 / B站 登录态与 Cookie",
+    "OAuth 凭据、API 密钥、语音 Voice ID、管理密码与 JWT 密钥",
+    "原始日志、历史备份与服务器 SSH 凭据"
+  ]
+}

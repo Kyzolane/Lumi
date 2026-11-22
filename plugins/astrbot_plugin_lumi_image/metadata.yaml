@@ -1,0 +1,9 @@
+name: astrbot_plugin_lumi_image
+display_name: Lumi 生图
+desc: 复用现有 Codex OAuth 生图接口，支持 /画图 和聊天工具调用，无需复制令牌
+version: 1.0.1
+author: Lumi local
+astrbot_version: ">=4.24,<5"
+support_platforms:
+  - aiocqhttp
+  - weixin_oc

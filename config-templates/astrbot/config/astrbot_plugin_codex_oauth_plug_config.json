@@ -1,0 +1,32 @@
+{
+  "usage": {
+    "enabled": true,
+    "provider_id": "",
+    "group_allowlist": []
+  },
+  "runtime": {
+    "tools_only": false,
+    "enabled": true,
+    "base_url": "https://chatgpt.com/backend-api/codex",
+    "proxy": "",
+    "models": "gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna, gpt-5.6-terra, gpt-5.6-luna",
+    "oauth_refresh_skew_seconds": 300
+  },
+  "oauth": {
+    "auth_mode": "openai_oauth",
+    "oauth_provider": "openai",
+    "oauth_access_token": "",
+    "oauth_refresh_token": "",
+    "oauth_expires_at": "",
+    "oauth_account_id": "",
+    "oauth_account_email": ""
+  },
+  "advanced": {
+    "generated_image_dir": "",
+    "oauth_web_search": "disabled",
+    "oauth_web_search_domains": [],
+    "oauth_audio_transcription": false,
+    "oauth_transcription_model": "gpt-4o-transcribe",
+    "oauth_image_model": ""
+  }
+}

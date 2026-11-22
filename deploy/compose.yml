@@ -1,0 +1,39 @@
+services:
+  astrbot:
+    build:
+      context: .
+      dockerfile: Dockerfile.astrbot
+    restart: always
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./runtime/astrbot:/AstrBot/data
+    ports:
+      - "127.0.0.1:6185:6185"
+    networks: [lumi]
+  snowluma:
+    image: motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      SNOWLUMA_WEBUI_HOST: 0.0.0.0
+      SNOWLUMA_WEBUI_PORT: "5099"
+      SNOWLUMA_QQ_FLAGS: "--disable-gpu --disable-software-rasterizer --disable-gpu-compositing"
+      SNOWLUMA_SCREEN: "1920x1080x24"
+      SNOWLUMA_HOOK_AUTOLOAD: "1"
+      SNOWLUMA_LOG_LEVEL: info
+    volumes:
+      - ./runtime/snowluma:/app/data
+      - snowluma-config:/app/.config
+      - snowluma-qq:/app/.local/share
+    ports:
+      - "127.0.0.1:5099:5099"
+      - "127.0.0.1:6081:6081"
+    networks: [lumi]
+
+networks:
+  lumi:
+
+volumes:
+  snowluma-config:
+  snowluma-qq:
