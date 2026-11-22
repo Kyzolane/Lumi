@@ -8,7 +8,7 @@
   - **`astrbot`**（AstrBot 4.29.4，镜像固定摘要 `soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78`）
     - 宿主机数据卷：`/home/ubuntu/astrbot/data` -> `/AstrBot/data`
     - 管理端口：`127.0.0.1:6185`（本机映射 `16185`）
-    - 持久化工具：`/AstrBot/data/bin/yt-dlp`（重建镜像时 `deploy/Dockerfile.astrbot` 亦预装至 `/usr/local/bin/yt-dlp`）；镜像内置 `ffmpeg 7.1.5`
+    - 持久化工具：`/AstrBot/data/bin/yt-dlp`、`/AstrBot/data/bin/agy`（`1.5.14`，供 `astrbot_plugin_antigravity_acp` 调用）；重建镜像时 `deploy/Dockerfile.astrbot` 亦预装 `yt-dlp` 至 `/usr/local/bin/yt-dlp`，镜像内置 `ffmpeg 7.1.5`
   - **`snowluma-trial`**（SnowLuma 2.4.0，原上游摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`，已锁定本地标签 `lumi-local/snowluma:2.4.0`）
     - **⚠️ 上游已 Private / Docker Hub 不可拉取**：严禁执行 `docker image prune -a` / `docker system prune -a` / `docker rmi` / `docker pull motricseven7/snowluma`。
     - 离线镜像冷备（双地保存，均经 SHA256 校验）：
@@ -93,5 +93,8 @@
    - 因未重启 `astrbot` 容器，如需立即生效，请在 AstrBot WebUI 中对 `astrbot_plugin_livingmemory` 点击一次「重载插件」（不影响 QQ/微信在线态）。
 2. **宿主机历史备份残留（非紧急）**：
    - 日本服务器上仍存在已退出的旧容器 `astrbot-before-20261104`、`snowluma-trial-before-20261104` 以及目录 `/home/ubuntu/lumi-update-20261104`（当前磁盘仅占用 19G / 77G，可留待后续确认后再清理）。
-3. **内存监控**：
-   - 服务器为 2C4G 且未配置 Swap（当前可用内存约 1.3 GiB），后续如继续新增较重插件需留意内存占用。
+3. **内存与 Swap 配置**：
+   - 服务器为 2C4G，已于 2026-11-22 在线开启持久化 **2 GiB Swap**（`/swapfile`，写入 `/etc/fstab`，`vm.swappiness=10` 持久化至 `/etc/sysctl.d/99-lumi-swap.conf`），防止突发内存峰值触发 OOM 误杀 `snowluma-trial` 或 `astrbot`。
+4. **待同步第 10 个插件（`astrbot_plugin_antigravity_acp` v0.7.4）**：
+   - 线上已安装该插件并已将 `command` 设为 `/AstrBot/data/bin/agy`、`max_concurrent=1`、`max_sessions=3`（备份位于 `/home/ubuntu/astrbot/data/backups/antigravity-acp-setup-20261122-230837`）。
+   - 待在 AstrBot WebUI 重载插件、完成官方登录并启用 `Gemini 4 Neon` 后，运行 `python scripts/export_snapshot.py` 即可同步进仓库。
