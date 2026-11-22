@@ -20,7 +20,16 @@ Lumi（QQ / 微信聊天机器人）的源码、定制插件、人设、脱敏�
 
 ## 恢复到新 Linux 服务器
 
-准备 Docker Engine、Docker Compose v2 与 Python 3，进入 `deploy/` 目录执行：
+准备 Docker Engine、Docker Compose v2 与 Python 3。
+
+> **重要（SnowLuma 离线镜像导入）**：由于 SnowLuma 上游仓库与 Docker Hub 已转为 Private，恢复到新服务器前，必须先将离线备份的镜像包传至新服务器并导入本地 Docker（`deploy/compose.yml` 已配置 `image: lumi-local/snowluma:2.4.0` 与 `pull_policy: never`）：
+>
+> ```sh
+> sha256sum -c SHA256SUMS
+> docker load -i snowluma-2.4.0-9b035551e861.tar.gz
+> ```
+
+导入 SnowLuma 镜像后，进入 `deploy/` 目录执行：
 
 ```sh
 cd deploy

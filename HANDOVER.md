@@ -9,8 +9,12 @@
     - 宿主机数据卷：`/home/ubuntu/astrbot/data` -> `/AstrBot/data`
     - 管理端口：`127.0.0.1:6185`（本机映射 `16185`）
     - 持久化工具：`/AstrBot/data/bin/yt-dlp`（重建镜像时 `deploy/Dockerfile.astrbot` 亦预装至 `/usr/local/bin/yt-dlp`）；镜像内置 `ffmpeg 7.1.5`
-  - **`snowluma-trial`**（SnowLuma 2.4.0，镜像固定摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`）
-    - 命名卷：`lumi-snowluma-config`、 `lumi-snowluma-qq`、`lumi-snowluma-data`
+  - **`snowluma-trial`**（SnowLuma 2.4.0，原上游摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`，已锁定本地标签 `lumi-local/snowluma:2.4.0`）
+    - **⚠️ 上游已 Private / Docker Hub 不可拉取**：严禁执行 `docker image prune -a` / `docker system prune -a` / `docker rmi` / `docker pull motricseven7/snowluma`。
+    - 离线镜像冷备（双地保存，均经 SHA256 校验）：
+      - 线上宿主机：`/home/ubuntu/backups/snowluma-archive/snowluma-2.4.0-9b035551e861.tar.gz`（含 `SHA256SUMS` 与 `snowluma-2.4.0-image-inspect.json`，只读权限 `444`）
+      - 本机 PC 副本：`.local/backups/snowluma/`（由 `scripts/backup_snowluma_image.py` 拉取并校验，`.gitignore` 排除）
+    - 命名卷：`lumi-snowluma-config`、`lumi-snowluma-qq`、`lumi-snowluma-data`
     - 管理端口：WebUI `127.0.0.1:5099`（本机 `15099`）、noVNC QQ 桌面 `127.0.0.1:6081`（本机 `16081`）
     - 通信方式：OneBot v11 反向 WebSocket 客户端连 `ws://astrbot:6199/ws`
 - **已清理历史组件**：NapCat 与旧 `lumi-recovery` 已于 2026-11-06 移除；AstrBot 内保留历史平台 ID `qq-napcat` 仅用于兼容既有群白名单，不代表部署 NapCat。

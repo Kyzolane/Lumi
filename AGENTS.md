@@ -37,5 +37,9 @@
 
 - **只读优先**：使用 `scripts/remote_exec.py` 执行远程命令（自动读取 `.local/server.json`，禁止在仓库代码中硬编码 IP 或路径）。
 - **严禁擅自重启容器或 QQ**：未经用户明确确认，不得重启 `astrbot` 或 `snowluma-trial`，不得触碰 QQ / 微信 / B站登录态。
+- **SnowLuma 绝版镜像最高保护红线（上游已 Private）**：
+  - `motricseven7/snowluma@sha256:9b035551e861...`（本地标签 `lumi-local/snowluma:2.4.0`）上游仓库与 Docker Hub 均已不可公开拉取，属于**不可再生核心镜像**。
+  - **严禁**在任何情况下执行 `docker image prune -a`、`docker system prune -a`、`docker rmi motricseven7/snowluma`、`docker rmi lumi-local/snowluma:2.4.0` 或 `docker pull motricseven7/snowluma`！
+  - 宿主机离线归档位于 `/home/ubuntu/backups/snowluma-archive/`（只读保护），本机副本位于 `.local/backups/snowluma/`（已 `.gitignore`），严禁删除。
 - **线上修改必先备份与校验**：如用户授权修改线上文件，必须先在 `/home/ubuntu/astrbot/data/backups/` 建立时间戳备份，并在写入前完成 `ast.parse` / `json.loads` 校验与原子替换。
 - **严禁回显真实凭据**：任何脚本输出、日志、文档或对话回复中，禁止打印真实 API Key、OAuth Token、Cookie、密码或 SSH 私钥内容。
