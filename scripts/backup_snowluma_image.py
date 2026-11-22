@@ -37,23 +37,37 @@ def parse_sums(path: Path) -> dict[str, str]:
 
 
 def stream_download(client: object, remote_path: str, local_tmp: Path, total: int, label: str) -> None:
+    existing = local_tmp.stat().st_size if local_tmp.is_file() else 0
+    if existing > total:
+        local_tmp.unlink()
+        existing = 0
+
     transport = client.get_transport()
     chan = transport.open_session(window_size=16 * 1024 * 1024, max_packet_size=262144)
-    chan.exec_command(f"cat -- {remote_path}")
-    done = 0
+    if existing > 0:
+        print(f"       Resuming {label} from {existing / (1024 * 1024):.1f}/{total / (1024 * 1024):.1f} MiB...", flush=True)
+        chan.exec_command(f"tail -c +{existing + 1} -- {remote_path}")
+        mode = "ab"
+    else:
+        chan.exec_command(f"cat -- {remote_path}")
+        mode = "wb"
+
+    done = existing
+    downloaded = 0
     start = time.monotonic()
     last_print = start
-    with local_tmp.open("wb") as f:
+    with local_tmp.open(mode) as f:
         while True:
             chunk = chan.recv(262144)
             if not chunk:
                 break
             f.write(chunk)
             done += len(chunk)
+            downloaded += len(chunk)
             now = time.monotonic()
             if now - last_print >= 5.0:
                 elapsed = max(now - start, 0.001)
-                rate = done / (1024 * 1024) / elapsed
+                rate = downloaded / (1024 * 1024) / elapsed
                 pct = (done / total * 100.0) if total else 100.0
                 print(
                     f"       {label}: {done / (1024 * 1024):.1f}/{total / (1024 * 1024):.1f} MiB ({pct:.1f}%, {rate:.2f} MiB/s)",
@@ -63,9 +77,9 @@ def stream_download(client: object, remote_path: str, local_tmp: Path, total: in
     rc = chan.recv_exit_status()
     chan.close()
     if rc != 0:
-        raise RuntimeError(f"Remote cat failed for {remote_path} (rc={rc})")
+        raise RuntimeError(f"Remote stream failed for {remote_path} (rc={rc})")
     elapsed = max(time.monotonic() - start, 0.001)
-    rate = done / (1024 * 1024) / elapsed
+    rate = downloaded / (1024 * 1024) / elapsed
     print(f"       {label}: {done / (1024 * 1024):.1f} MiB done in {elapsed:.1f}s ({rate:.2f} MiB/s)", flush=True)
 
 
