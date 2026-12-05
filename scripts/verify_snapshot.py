@@ -166,6 +166,7 @@ def main() -> int:
         REPO_ROOT / "config-templates",
         REPO_ROOT / "deploy",
         REPO_ROOT / "scripts",
+        REPO_ROOT / "docs",
     ]
     tracked_files = list(REPO_ROOT.glob("*.md"))
     for tr in tracked_roots:

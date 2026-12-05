@@ -6,7 +6,7 @@
 
 | 路径 | 是否入 Git | 说明 |
 | --- | --- | --- |
-| `AGENTS.md` / `HANDOVER.md` / `README.md` | 是 | 协作规范、线上架构交接文档、项目与恢复说明 |
+| `AGENTS.md` / `HANDOVER.md` / `README.md` / `docs/OPS_LOG.md` | 是 | 协作规范、线上架构交接、项目恢复说明与历史排障/变更日志 |
 | `plugins/` | 是 | 线上 9 个 AstrBot 插件的**无损明文源码**（含本地定制补丁与各自 LICENSE） |
 | `config-templates/` | 是 | 经精准脱敏的 AstrBot / SnowLuma 配置模板与 `personas.json`（不含密钥与聊天库） |
 | `deploy/` | 是 | `compose.yml`、`Dockerfile.astrbot`、`requirements-runtime.txt`、`prepare.py`、`restore_personas.py`、`snapshot-manifest.json`、`redaction-report.json` |
@@ -18,7 +18,7 @@
 ## 2. 双 AI 协作工作流
 
 1. **开工前先看上下文**：
-   - 先读 `HANDOVER.md`，再执行 `git status` 和 `git log -n 5 --oneline`，确认另一位 AI 最近是否已提交改动。
+   - 先读 `HANDOVER.md` 与 `docs/OPS_LOG.md`（最近记录），再执行 `git status` 和 `git log -n 5 --oneline`，确认线上最新状态与另一位 AI 最近是否已提交改动。
 2. **提交前必须过校验**：
    - 任何涉及 `plugins/`、`config-templates/`、`deploy/`、`scripts/` 的修改，提交前必须运行：
      ```powershell
