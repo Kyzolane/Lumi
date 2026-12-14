@@ -1,0 +1,56 @@
+{
+  "enabled": {
+    "description": "启用漏消息补抓",
+    "type": "bool",
+    "hint": "关闭后暂停后台轮询与跳号补抓。",
+    "default": true
+  },
+  "poll_interval_seconds": {
+    "description": "活跃会话巡检间隔（秒）",
+    "type": "int",
+    "hint": "对最近活跃的群/私聊检查漏消息的最小间隔，建议 15~30 秒，避免高频拉取。",
+    "default": 20
+  },
+  "active_window_seconds": {
+    "description": "活跃窗口时长（秒）",
+    "type": "int",
+    "hint": "某群或私聊有互动后持续巡检多久（默认 1800 秒 = 30 分钟），超时自动停扫省流量。",
+    "default": 1800
+  },
+  "max_recovery_age_seconds": {
+    "description": "最大可补抓消息年龄（秒）",
+    "type": "int",
+    "hint": "只补抓最近这么久以内漏掉的消息（默认 180 秒 = 3 分钟），防止误重放旧历史。",
+    "default": 180
+  },
+  "fetch_count": {
+    "description": "单次拉取历史条数",
+    "type": "int",
+    "hint": "每次调用 get_group_msg_history / get_friend_msg_history 拉取的条数（建议 5~10）。",
+    "default": 8
+  },
+  "only_recover_group_addressed": {
+    "description": "群聊仅补抓 @Lumi / 回复 / 指令消息",
+    "type": "bool",
+    "hint": "开启后群聊只把需要触发 Lumi 的漏抓消息重新注入事件流，减少无关干扰；私聊始终全量补抓。",
+    "default": true
+  },
+  "watch_groups": {
+    "description": "常驻关注群号列表（可选）",
+    "type": "list",
+    "items": {
+      "type": "string"
+    },
+    "hint": "填写即使超过活跃窗口也保持低频巡检的群号（如 965114687）；留空则自动追踪所有近期活跃群。",
+    "default": []
+  },
+  "watch_friends": {
+    "description": "常驻关注好友 QQ 号列表（可选）",
+    "type": "list",
+    "items": {
+      "type": "string"
+    },
+    "hint": "填写即使超过活跃窗口也保持低频巡检的好友 QQ 号；留空则自动追踪所有近期活跃私聊。",
+    "default": []
+  }
+}

@@ -1,0 +1,4 @@
+name: astrbot_plugin_lumi_gap_recovery
+desc: SnowLuma 漏消息跳号补抓插件（只读历史接口自动补漏，不动 QQ 登录态）
+version: v0.1.0
+author: Lumi

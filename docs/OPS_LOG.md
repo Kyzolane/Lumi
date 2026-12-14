@@ -5,6 +5,42 @@
 
 ---
 
+## 2026-12-14｜SnowLuma 漏收消息根因实锤、自研补漏插件部署与 AGY 上下文治理
+
+### 1. 排查群 `965114687` `19:43:36` 漏收消息（实锤 SnowLuma Linux 原生 hook 竞态）
+- **现象**：用户于 `19:43:36` 在群 `965114687` 发送 `@Lumi 群星最新版本游牧种田怎么玩`，Lumi 毫无反应；此前近 7 天群聊 `965114687`（600 条漏 3 次，~0.7%）与私聊 `869800068`（297 条漏 3 次，~1.0%）均有同类偶发静默漏单。
+- **取证过程**：
+  1. 实测用户在 `20:12:38` 发送 `12345` 后，SnowLuma `messages.db` 直接从 `seq=2382`（`19:43:06`）跳至 `seq=2384`（`20:12:38`），证实 `seq=2383` 缺失；同期 SnowLuma `DEBUG` 日志 0 记录、0 报错、0 断连。
+  2. 通过 noVNC（`http://127.0.0.1:16081/`）实查容器内 Linux QQ 的 `多P` 群窗口，**容器内 QQ 已完整显示 `19:43:36` 该条消息**，直接排除了跨国网络丢包假设。
+  3. 反查 SnowLuma 源码（`/app/runtime/index.mjs`）与原生 hook 库（`/app/runtime/native/snowluma-linux-x64.so`，`snowluma-linux-hook-stub/0.2.0`）：
+     - Linux 版通过内存快照读取 QQ `MSFService` 的 `client message queue` 截包，遇到 QQ 线程并发修改队列（`client message queue changed` / `message changed during snapshot` / `message payload changed during snapshot`）时直接静默跳过该包；
+     - `index.mjs` 仅注册 `trpc.msg.olpush.OlPushService.MsgPush` 实时推送，既不监听 `RegisterProxy` 同步通道，也无运行期 `seq` 跳号检测与补拉（`historySync` 默认关闭且仅管登录启动一次）；
+     - 附带观察：容器内桌面 QQ 私聊窗口有时仅渲染 Lumi 发出的蓝气泡与文件而未渲染对方文本/图片，属同一 MSF 原生 hook 拦截消费私聊包的正常副作用，不影响 Lumi 收发。
+- **根治方案（保留 SnowLuma、不动 QQ 登录态）**：
+  - 核实 SnowLuma 内置只读 OneBot v11 接口 `get_group_msg_history`（支持 `message_id` 锚点 + `reverse_order=false` 向前拉取更新消息，走腾讯 `SsoGetGroupMsg`）与 `get_friend_msg_history`（无锚点走 `SsoGetRoamMsg` 直拉最新双向记录），均能拿回 SnowLuma 实时漏抓的消息（注意 `sanitizeMessageEventForApi` 会剥离 `post_type` 与 `self_id`，重注前须补齐）。
+  - 自研并部署轻量插件 **`astrbot_plugin_lumi_gap_recovery`（v0.1.0）** 至仓库 `plugins/astrbot_plugin_lumi_gap_recovery/` 与线上 `/home/ubuntu/astrbot/data/plugins/astrbot_plugin_lumi_gap_recovery/`：
+    - 被动记录活跃群/私聊的 `message_id` 与 `message_seq`；遇群 `seq` 跳号立即定点补拉，同时对 30 分钟活跃窗口内的会话每 20 秒低频轻扫（全局接口最小间隔 2 秒，防风控）；
+    - 严防重复与旧历史重放：启动时间戳水位线、3 秒防实时竞态延迟、180 秒最大补抓年龄、排除自身消息、`message_id` + `seq` 双重 LRU 去重、群聊默认仅重注 `@Lumi` / 回复 / `/` 指令，通过 `aiocqhttp` 原生 `convert_message` + `handle_msg` 注入事件总线；提供管理员命令 `/gap_status`。
+    - 已通过本地单元测试（复现 `seq=2383` 群跳号、私聊补抓、防重复、3 秒防竞态、启动前旧历史屏蔽）与 `astrbot` 容器内导入校验（`CONTAINER_IMPORT_OK: LumiGapRecovery`）。
+
+### 2. 排查群 `965114687` `12:48:33` 触发「没token了，轻点蹬」
+- **现象**：`12:48:33` 发送 `@Lumi 电子信息现在在南昌平均月薪有多少` 后，0.5 秒返回兜底报错，11 秒后自行恢复。
+- **根因**：`astrbot_plugin_antigravity_acp` `turn-history-v1.sqlite3` 与 `failure-events-v1.json` 实锤：该轮 `reused=true` 复用 91 秒前创建的会话，280ms 后 Google 上游返回 `NOT_FOUND (code 404): Requested entity was not found.`；`0.15.2` 将其归类为不自动重试的 `UPSTREAM` 终态错误，而 AstrBot `fallback_provider_ids` 为空，因此直接输出兜底文案。下一轮重建会话（`reused=false`）立刻恢复。
+- **建议**：在 AstrBot 默认配置 `agent_runner` 中将 `fallback_provider_ids` 设为 `deepseek/deepseek-flash`，遇上游偶发 404 时无缝兜底。
+
+### 3. 历史图片超预算（`AGY [IMAGE_COUNT]`）、插件批量升级与上下文压缩配置
+- **问题**：2026-12-12～12-14 私聊与好友（`471328934`）累计发图超过 8 张后永久报 `AGY [IMAGE_COUNT] 图片数量超过预算`（旧版 `0.7.4` 从最旧历史扫图直接报错，且 AstrBot `max_turns=-1` 永不截断；群内非管理员无 `/reset` 权限）。
+- **处理与升级状态**：
+  - 先对 `0.7.4` `media.py` 完成备份（`/home/ubuntu/astrbot/data/backups/agy_provider_media.py.20261214_133015.bak`）与补丁；随后用户全量更新插件，**`astrbot_plugin_antigravity_acp` 升级至 `0.15.2`**，上游（PR #95 / `0.14.0+`）已原生引入 `keep_recent_image_turns`（默认保留最近 2 轮历史图片），旧图爆预算问题原生根治，不再需要本地补丁。
+  - **上下文压缩调优建议**（对照官方文档 + `agy_setup_6c7c6013dbe6` `max_context_tokens=None` + `history_bytes=160000`）：压缩模型改 `deepseek/deepseek-flash`、`max_turns=30`、`trim_turns=5`、`keep_recent_ratio=0.25`、`fallback_max_tokens=40000`（QQ 默认配置与微信 `Lumi` 配置需分别设置）。
+  - **注意**：同期 `astrbot_plugin_bilibili_ai_bot` 从 `1.7.3` 升级至 `2.3.3`（目录重构，原有本地只读工具补丁已被新版覆盖，待后续核查工具权限与 `yt-dlp` 路径）。
+
+### 4. 近期零散排查摘要（2026-12-10 ~ 2026-12-11）
+- **2026-12-10｜停用 `astrbot_plugin_self_learning`**：排查日志高频误报「规则匹配到赞美关键词 `'好'/'6'/'强'`」源于其 `EmotionLearningGate` 复用粗糙子串词表；实查线上 `enable_llm_hooks=false`（近 7 天注入次数为 `0`），对 Lumi 回复零贡献且后台空转消耗 DeepSeek 额度。用户已在 WebUI 禁用，实测写入 `inactivated_plugins`、7833 端口关闭、新消息 0 触发。
+- **2026-12-11｜排查 B 站视频 `BV11ekrzJE3P` 未看成正文**：`bilibili_ai_bot` 拉到 2010 字 AI 字幕但仅取前 1000 字做校验被误判主题不符丢弃，随后日本机房无代理直连 B 站视频流 CDN 遇 `HTTP 403 / 567` 全格式下载失败；建议将 `VIDEO_VISUAL_ANALYSIS_POLICY` 改为 `when_text_insufficient`。
+
+---
+
 ## 2026-12-05｜群聊分段机制、免 @ 读空气选型、OOPZ 调研与 Lumi 人格调优
 
 ### 1. 排查「有时回一大段不拆分、有时拆成小段」
