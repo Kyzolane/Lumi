@@ -25,6 +25,9 @@
   1. 升级前在线热备 `data_v4.db`、`cmd_config.json`、`config/`、`compose.yml` 与 `pip freeze` 至 `/home/ubuntu/astrbot/data/backups/pre-upgrade-4.30.4-20261215_150418/`，并将原 `4.29.4` 镜像保留为 `lumi-local/astrbot:v4.29.4-backup`。
   2. 将 `/home/ubuntu/astrbot/compose.yml` 固定为 `soulter/astrbot:v4.30.4`（`sha256:1817dcfcb892...`），重建容器并补齐 `/usr/local/bin/yt-dlp -> /AstrBot/data/bin/yt-dlp` 软链。
   3. 首次启动由 AstrBot 自动补齐插件依赖（`networkx` 等），`v4.30.4` WebUI 就绪，微信与全部现有插件加载正常。
+- **修复 `astrbot_plugin_gemini_image_generation`（v4.2.1）加载失败**：
+  - **根因**：AstrBot `cmd_config.json` 的 `pypi_index_url` 默认指向国内阿里云镜像（`https://mirrors.aliyun.com/pypi/simple/`），日本宿主机下载 `opencv-python-headless`（63.7 MB）+ `scipy` + `scikit-image` 触发 `600s` 超时（`PluginDependencyInstallError`）。
+  - **处理**：终止卡住的阿里云 `pip` 子进程，保留当前核心版本约束后从官方 PyPI（`https://pypi.org/simple/`，实测 `6.5 MB/s`，16 秒装齐）安装 4 个缺失依赖并验证 `main.py` 导入通过；同步把 `scripts/start_tunnels.ps1` 默认启动精简为仅开 `llbot` + `astrbot`（停用本机 SnowLuma 隧道，保留冷备）。
 
 ---
 

@@ -37,7 +37,7 @@
 | --- | --- | --- | --- |
 | `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | 2026-12-14 针对 SnowLuma 原生 hook 静默漏包开发的只读补抓插件；迁至 LuckyLilliaBot 后确认收发稳定可在 WebUI 禁用 |
 | `astrbot_plugin_antigravity_acp` | 第三方 | 0.15.2 | 2026-12-14 升级至 0.15.2（原生内置近期历史图片窗口，已替代旧 `0.7.4` `media.py` 补丁）；经官方 `agy` ACP 接入 Gemini 4 Neon（`low` 档、`max_concurrent=2`、已开工具与识图） |
-| `astrbot_plugin_gemini_image_generation` | 第三方 | v4.1.1 | 2026-11-23 新增，当前主力生图插件（已配硅基流动 `Qwen/Qwen-Image`） |
+| `astrbot_plugin_gemini_image_generation` | 第三方 | v4.2.1 | 2026-12-15 随 AstrBot 升级至 `v4.30.4` 后重装至 `v4.2.1`，已从官方 PyPI 补齐 `opencv-python-headless` / `scipy` / `scikit-image` / `aiohttp-socks` 依赖（配硅基流动 `Qwen/Qwen-Image`） |
 | `astrbot_plugin_steam_price_heybox` | 第三方 | 1.3.0 | 2026-11-22 新增，Steam 价格查询（小黑盒） |
 | `astrbot_plugin_lumi_breeze` | 自研 | v0.1.0 | Breeze 语音合成插件（含群聊与权限支持） |
 | `astrbot_plugin_bilibili_ai_bot` | 第三方 | 2.3.3 | 2026-12-14 升级至 2.3.3（目录重构，原 1.7.3 本地只读补丁已被覆盖，待核查工具权限与 `yt-dlp` 路径） |
@@ -81,11 +81,10 @@
 
 本机配置保存在 `.local/server.json`（已 `.gitignore`，模板见 `scripts/server.example.json`）。
 
-- **一键开启管理隧道（Windows）**：双击 `scripts/start_tunnels.cmd`（或运行 `scripts/start_tunnels.ps1`）
+- **一键开启管理隧道（Windows）**：双击 `scripts/start_tunnels.cmd`（或运行 `scripts/start_tunnels.ps1`，默认仅拉起 `llbot` 与 `astrbot`）
   - LuckyLilliaBot WebUI：`http://127.0.0.1:13080/`
   - AstrBot：`http://127.0.0.1:16185/`
-  - SnowLuma WebUI（冷备回滚用）：`http://127.0.0.1:15099/`
-  - SnowLuma noVNC（冷备回滚用）：`http://127.0.0.1:16081/`
+  - SnowLuma 隧道已从默认启动移除（如冷备回滚需临时启用，可手动运行 `python scripts/tunnel.py snowluma` / `snowluma_webui`）
 - **远程执行只读/维护脚本**：
   ```powershell
   python scripts/remote_exec.py path/to/script.sh
