@@ -38,6 +38,13 @@
   4. 定向清理：移除废弃容器 `snowluma-trial` / `snowluma-trial-before-20261104`、旧卷 `lumi-snowluma-*`、旧回滚镜像 `lumi-rollback/*:20261104` 及 `/home/ubuntu/lumi-update-20261104`（按红线保留 `lumi-local/snowluma:2.4.0` 与 `/home/ubuntu/backups/snowluma-archive/` 只读离线冷备）。
 - **最终结果**：磁盘由 `27G` 降至 **`19G / 77G`（余量 59G / 76%）**，内存可用 **`2.8 GiB`**（Swap `83 MiB`）；重建后 `llbot` 免扫码自动快登并重连 AstrBot，`Gemini 图像生成` / `LivingMemory` / QQ / 微信全部就绪。
 
+### 4. 自研极轻量 B 站双通道看视频插件 `astrbot_plugin_lumi_bili_reader`（v0.1.0）
+- **背景**：`astrbot_plugin_bilibili_ai_bot`（v2.3.3）依赖 `yt-dlp` 下载 480p 整段 MP4 再转码，且内置镜像全为国内节点，在日本机房对无字幕视频（如 `BV1sfCUzuEYq`）全部触发 `HTTP 403 / Requested format is not available`，且对 2C4G 过重。
+- **实测突破**：
+  - 日本容器直调 B 站 WBI `playurl` API 获取海外节点，带 `Range` 头的 `akamaized.net` 音频流 `1.54s` 拉完 `2.4MB`（`HTTP 206`），`upos-sz-mirrorcosov.bilivideo.com` 支持 `ffmpeg` 直接 HTTP Range 跳帧抽图（4～6 张 `768px` 关键帧仅耗时 `~2s`，零整片下载与转码）。
+  - 复用硅基流动免费 `FunAudioLLM/SenseVoiceSmall` 做无字幕音频转文字，并自动识别纯 BGM 画面类视频（如 `BV1sfCUzuEYq`），自动将关键帧由 4 张提升至 6 张，同时抓取热评 Top 5，通过 AstrBot `ProviderRequest.image_urls` + `extra_user_content_parts` 一次喂给 `Gemini 4 Neon` 以 Lumi 人格自然回复。
+- **部署**：已落地至仓库 `plugins/astrbot_plugin_lumi_bili_reader/` 与线上 `/home/ubuntu/astrbot/data/plugins/astrbot_plugin_lumi_bili_reader/`，支持群聊/私聊链接、短链、QQ 卡片及「刚发链接后 `@Lumi 看下这个`」自动关联，并附 `/bili_test` 管理员测试命令。
+
 ---
 
 ## 2026-12-14｜SnowLuma 漏收消息根因实锤、自研补漏插件部署与 AGY 上下文治理

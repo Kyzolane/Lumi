@@ -1,0 +1,9 @@
+name: astrbot_plugin_lumi_bili_reader
+display_name: Lumi B站双通道看视频
+desc: 极轻量只读 B 站看视频插件：支持群聊/私聊链接与分享卡片，优先字幕与 AI 总结，无字幕直连海外 CDN 音频转文字 + 免全量下载 HTTP 抽帧，交给 Lumi 按人设自然回复。
+version: v0.1.0
+author: Lumi
+astrbot_version: ">=4.24,<5"
+support_platforms:
+  - aiocqhttp
+  - weixin_oc

@@ -26,11 +26,12 @@
   - 向量与辅助模型：`siliconflow_bge_m3` / `openai_embeddingsiliconflow_bge_m3`、`deepseek/deepseek-flash`（GPT/Codex 订阅已停用，`oauth_plug_openai_codex/gpt-6.1-sol` 已下线）
 - **人设**：`data_v4.db` 内含 `default` 与 `Lumi`（2026-12-05 用户已在 AstrBot 后台按“真实社交敬称 + 察觉自嘲低落不顺着自贬接梗”微调；待下次 `export_snapshot.py` 同步回 `config-templates/astrbot/personas.json`）。
 
-## 2. 线上插件清单（共 12 个，其中 10 个启用、2 个禁用）
+## 2. 线上插件清单（共 13 个，其中 10 个启用、3 个禁用）
 
 | 插件目录 | 来源 | 版本 | 说明 / 定制状态 |
 | --- | --- | --- | --- |
-| `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | 2026-12-14 针对 SnowLuma 原生 hook 静默漏包开发的只读补抓插件；迁至 LuckyLilliaBot 后确认收发稳定可在 WebUI 禁用 |
+| `astrbot_plugin_lumi_bili_reader` | 自研 | v0.1.0 | 2026-12-15 新增，专为 2C4G 日本机房设计的极轻量只读 B 站双通道看视频插件（群聊/私聊链接与分享卡片自动解析：字幕/AI总结 + 海外 CDN 免费 SenseVoiceSmall 音频转写 + 免全量下载 HTTP 抽帧 4~6 张 + 热评 Top 5），替代 `bilibili_ai_bot` |
+| `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | **已禁用**（2026-12-15 迁至 LuckyLilliaBot 后不再需要 SnowLuma 补漏插件） |
 | `astrbot_plugin_antigravity_acp` | 第三方 | 0.15.2 | 2026-12-14 升级至 0.15.2（原生内置近期历史图片窗口，已替代旧 `0.7.4` `media.py` 补丁）；经官方 `agy` ACP 接入 Gemini 4 Neon（`low` 档、`max_concurrent=2`、已开工具与识图） |
 | `astrbot_plugin_gemini_image_generation` | 第三方 | v4.2.1 | 2026-12-15 随 AstrBot 升级至 `v4.30.4` 后重装至 `v4.2.1`，已从官方 PyPI 补齐 `opencv-python-headless` / `scipy` / `scikit-image` / `aiohttp-socks` 依赖（配硅基流动 `Qwen/Qwen-Image`） |
 | `astrbot_plugin_steam_price_heybox` | 第三方 | 1.3.0 | 2026-11-22 新增，Steam 价格查询（小黑盒） |

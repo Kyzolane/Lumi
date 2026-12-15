@@ -1,0 +1,57 @@
+{
+  "enabled": {
+    "description": "启用 B 站双通道看视频插件",
+    "type": "bool",
+    "default": true
+  },
+  "enable_audio_asr": {
+    "description": "无字幕时自动拉取轻量音频并调用云端 ASR 转文字",
+    "type": "bool",
+    "default": true
+  },
+  "enable_key_frames": {
+    "description": "启用免全量下载 HTTP 关键帧抽取（让多模态模型同时看画面）",
+    "type": "bool",
+    "default": true
+  },
+  "normal_frame_count": {
+    "description": "有字幕/口播时的抽帧张数（建议 3~4）",
+    "type": "int",
+    "default": 4
+  },
+  "silent_frame_count": {
+    "description": "纯画面/无口播视频时的抽帧张数（建议 5~6，避免超过 AGY 8 图上限）",
+    "type": "int",
+    "default": 6
+  },
+  "max_audio_seconds": {
+    "description": "音频转写最大时长（秒，默认 720 即 12 分钟，保护 2C4G 内存与超时）",
+    "type": "int",
+    "default": 720
+  },
+  "recent_link_ttl_seconds": {
+    "description": "群聊/私聊最近 B 站链接记忆时长（秒），用于用户随后 @Lumi 问“看下这个”",
+    "type": "int",
+    "default": 1800
+  },
+  "asr_api_base": {
+    "description": "OpenAI 兼容 ASR 接口地址（默认硅基流动免费 SenseVoiceSmall）",
+    "type": "string",
+    "default": "https://api.siliconflow.cn/v1/audio/transcriptions"
+  },
+  "asr_model": {
+    "description": "ASR 模型名称",
+    "type": "string",
+    "default": "FunAudioLLM/SenseVoiceSmall"
+  },
+  "asr_api_key": {
+    "description": "ASR API Key（留空则自动复用生图插件中已配置的硅基流动 Key）",
+    "type": "string",
+    "default": ""
+  },
+  "bili_cookie": {
+    "description": "B 站 Cookie（可留空，留空则自动复用旧 B 站插件配置中的 SESSDATA/buvid3）",
+    "type": "string",
+    "default": ""
+  }
+}
