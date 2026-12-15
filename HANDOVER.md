@@ -5,7 +5,7 @@
 ## 1. 当前线上架构（日本 2C4G 云服务器）
 
 - **运行形态**：Docker 双主力容器（均监听宿主机 `127.0.0.1` 管理端口，经本机 SSH 隧道访问）：
-  - **`astrbot`**（AstrBot 4.29.4，镜像固定摘要 `soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78`）
+  - **`astrbot`**（AstrBot 4.30.4，镜像 `soulter/astrbot:v4.30.4`，摘要 `sha256:1817dcfcb89298feb7372c1e0727f55156d2ac05161811df38e009465eb91b3d`；旧版 4.29.4 镜像本地保留标签 `lumi-local/astrbot:v4.29.4-backup`）
     - 宿主机数据卷：`/home/ubuntu/astrbot/data` -> `/AstrBot/data`
     - 管理端口：`127.0.0.1:6185`（本机映射 `16185`）
     - 持久化工具：`/AstrBot/data/bin/yt-dlp`、`/AstrBot/data/bin/agy`（`1.5.14`，供 `astrbot_plugin_antigravity_acp` 调用）；重建镜像时 `deploy/Dockerfile.astrbot` 亦预装 `yt-dlp` 至 `/usr/local/bin/yt-dlp`，镜像内置 `ffmpeg 7.1.5`

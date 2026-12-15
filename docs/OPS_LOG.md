@@ -19,6 +19,13 @@
   - `llbot` 常驻仅占 **`157.9 MiB` 内存 / `0.11%` CPU**；宿主机可用内存由 `2.0 GiB` 提升至 **`2.7 GiB`**，Swap 占用由 `942 MiB` 降至 **`98 MiB`**。
 - **后续收尾**：实测私聊、群聊、图片与语音收发正常后，可在 AstrBot WebUI 禁用原 SnowLuma 过渡补漏插件 `astrbot_plugin_lumi_gap_recovery`。
 
+### 2. AstrBot 升级至 `v4.30.4`（修复新版生图插件版本门槛）
+- **背景**：`astrbot_plugin_gemini_image_generation` 新版不再支持旧版 `4.29.4`，导致 12-14 批量更新时该插件目录缺失，Lumi 提示“没有画图工具”。
+- **升级与备份**：
+  1. 升级前在线热备 `data_v4.db`、`cmd_config.json`、`config/`、`compose.yml` 与 `pip freeze` 至 `/home/ubuntu/astrbot/data/backups/pre-upgrade-4.30.4-20261215_150418/`，并将原 `4.29.4` 镜像保留为 `lumi-local/astrbot:v4.29.4-backup`。
+  2. 将 `/home/ubuntu/astrbot/compose.yml` 固定为 `soulter/astrbot:v4.30.4`（`sha256:1817dcfcb892...`），重建容器并补齐 `/usr/local/bin/yt-dlp -> /AstrBot/data/bin/yt-dlp` 软链。
+  3. 首次启动由 AstrBot 自动补齐插件依赖（`networkx` 等），`v4.30.4` WebUI 就绪，微信与全部现有插件加载正常。
+
 ---
 
 ## 2026-12-14｜SnowLuma 漏收消息根因实锤、自研补漏插件部署与 AGY 上下文治理

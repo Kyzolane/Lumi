@@ -1,4 +1,4 @@
-FROM soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78
+FROM soulter/astrbot@sha256:1817dcfcb89298feb7372c1e0727f55156d2ac05161811df38e009465eb91b3d
 COPY requirements-runtime.txt /tmp/lumi-requirements.txt
 RUN python -m pip install --no-cache-dir -r /tmp/lumi-requirements.txt
 # ffmpeg is already present in the pinned base. Install yt-dlp outside the data mount.
