@@ -4,6 +4,15 @@ services:
       context: .
       dockerfile: Dockerfile.astrbot
     restart: always
+    mem_limit: 2048m
+    memswap_limit: 3072m
+    cpus: 1.5
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     environment:
       TZ: Asia/Shanghai
     volumes:
@@ -14,6 +23,15 @@ services:
   llbot:
     image: linyuchen/llbot:latest
     restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 1024m
+    cpus: 0.75
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     command:
       - "--plugin"
       - "@luckylillia-dev/plugin-nt-protocol"

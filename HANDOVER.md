@@ -15,14 +15,9 @@
     - 已装插件：`@luckylillia-dev/plugin-nt-protocol@1.1.9`、`@luckylillia-dev/plugin-onebot11@1.3.0`、`@luckylillia-dev/plugin-ffmpeg@1.1.5`
     - 管理端口：WebUI `127.0.0.1:3080`（本机映射 `13080`，密码存于本机 `.local/llbot_webui_token.txt`，不入 Git）
     - 通信方式：同处 `astrbot_astrbot_network`，OneBot v11 反向 WebSocket 客户端直连 `ws://astrbot:6199/ws`
-  - **`snowluma-trial`（已停机冷备，随时可 10 秒回滚）**（SnowLuma 2.4.0，原上游摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`，已锁定本地标签 `lumi-local/snowluma:2.4.0`）
-    - 已设 `--restart=no` 并 `docker stop`；如需回滚，停掉 `llbot` 后 `docker start snowluma-trial` 即可恢复。
-    - **⚠️ 上游已 Private / Docker Hub 不可拉取**：严禁执行 `docker image prune -a` / `docker system prune -a` / `docker rmi` / `docker pull motricseven7/snowluma`。
-    - 离线镜像冷备（双地保存，均经 SHA256 校验）：
-      - 线上宿主机：`/home/ubuntu/backups/snowluma-archive/snowluma-2.4.0-9b035551e861.tar.gz`（含 `SHA256SUMS` 与 `snowluma-2.4.0-image-inspect.json`，只读权限 `444`）
-      - 本机 PC 副本：`.local/backups/snowluma/`（由 `scripts/backup_snowluma_image.py` 拉取并校验，`.gitignore` 排除）
-    - 命名卷：`lumi-snowluma-config`、`lumi-snowluma-qq`、`lumi-snowluma-data`（完整保留）
-    - 原管理端口：WebUI `127.0.0.1:5099`（本机 `15099`）、noVNC QQ 桌面 `127.0.0.1:6081`（本机 `16081`）
+  - **SnowLuma 绝版冷备（已下线清理运行容器与旧卷，仅留绝版镜像归档）**：
+    - 2026-12-15 已彻底移除 `snowluma-trial` / `snowluma-trial-before-20261104` 容器、`lumi-snowluma-*` 旧卷与 `/home/ubuntu/lumi-update-20261104`。
+    - **⚠️ 上游已 Private / Docker Hub 不可拉取**：按仓库红线继续保留本地标签 `lumi-local/snowluma:2.4.0`（`9b035551e861`）与双地只读离线冷备（`/home/ubuntu/backups/snowluma-archive/`、`698M`，及本机 `.local/backups/snowluma/`），严禁执行 `docker image prune -a` / `docker system prune -a` / `docker rmi lumi-local/snowluma:2.4.0`。
 - **已清理历史组件**：NapCat 与旧 `lumi-recovery` 已于 2026-11-06 移除；AstrBot 内保留历史平台 ID `qq-napcat` 仅用于兼容既有群白名单，不代表部署 NapCat。
 - **在线平台与模型**：
   - 平台：`qq-napcat`（`aiocqhttp`）、`weixin_personal_joux`（`weixin_oc`）
@@ -107,7 +102,7 @@
    - `cmd_config.json` 中 `provider_ltm_settings.image_caption_provider_id` 若仍残留旧 `oauth_plug_openai_codex/gpt-6.1-sol`，可改绑或清理（注意修改 `cmd_config.json` 须先 `docker stop astrbot` 再落盘启动，避免关机回写覆盖）。
    - 后续如接入群聊免 @ 读空气插件（候选：`group_chat_plus` 或 `angel_heart`），判断模型务必指向 `deepseek/deepseek-flash` 并关闭官方自带主动回复。
    - 磨合 1～2 周后，可对 `Lumi` 人格提示词（目前 ~2335 字）做一次去重精简重构。
-3. **宿主机历史备份残留（非紧急）**：
-   - 日本服务器上仍存在已退出的旧容器 `astrbot-before-20261104`、`snowluma-trial-before-20261104` 以及目录 `/home/ubuntu/lumi-update-20261104`（当前磁盘仅占用 ~20G / 77G，可留待后续确认后再清理）。
+3. **2C4G 容器护栏与资源状态（2026-12-15 已落地，详见 `docs/SERVER_2C4G_OPTIMIZATION.md`）**：
+   - 三主力容器均已开启资源上限与 `json-file` 日志轮转（`10m × 3`）：`astrbot`（`2048m / 1.5 CPU`）、`llbot`（`768m / 0.75 CPU`）、`piik`（`256m / 0.5 CPU`）；宿主机 `systemd-journald` 封顶 `200M / 14day`，`vm.swappiness=10` + `vm.vfs_cache_pressure=50`；当前磁盘占用 `19G / 77G`（余量 59G），物理可用内存 `2.8 GiB`。
 4. **内存与 Swap 配置**：
    - 服务器为 2C4G，已于 2026-11-22 在线开启持久化 **2 GiB Swap**（`/swapfile`，写入 `/etc/fstab`，`vm.swappiness=10` 持久化至 `/etc/sysctl.d/99-lumi-swap.conf`），防止突发内存峰值触发 OOM 误杀 `snowluma-trial` 或 `astrbot`。

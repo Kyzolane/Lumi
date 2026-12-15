@@ -29,6 +29,15 @@
   - **根因**：AstrBot `cmd_config.json` 的 `pypi_index_url` 默认指向国内阿里云镜像（`https://mirrors.aliyun.com/pypi/simple/`），日本宿主机下载 `opencv-python-headless`（63.7 MB）+ `scipy` + `scikit-image` 触发 `600s` 超时（`PluginDependencyInstallError`）。
   - **处理**：终止卡住的阿里云 `pip` 子进程，保留当前核心版本约束后从官方 PyPI（`https://pypi.org/simple/`，实测 `6.5 MB/s`，16 秒装齐）安装 4 个缺失依赖并验证 `main.py` 导入通过；同步把 `scripts/start_tunnels.ps1` 默认启动精简为仅开 `llbot` + `astrbot`（停用本机 SnowLuma 隧道，保留冷备）。
 
+### 3. 2C4G 日本云服务器全量稳定性优化（4 阶段落地）
+- **文档与规范固化**：新增 [docs/SERVER_2C4G_OPTIMIZATION.md](SERVER_2C4G_OPTIMIZATION.md)、项目 Skill `.agents/skills/server-2c4g-guard/SKILL.md`，并将 2C4G 资源预算铁律写入 `AGENTS.md` 第 4 节（每次对话自动加载）。
+- **实机执行与验收**（备份存于 `/home/ubuntu/astrbot/data/backups/opt-2c4g-20261215_155435/`）：
+  1. 宿主机：`systemd-journald` 封顶 `200M / 14day`（`1.9G -> 179M`），持久化 `vm.vfs_cache_pressure=50`，清理 `astrbot/data/temp` 超 14 天文件 182 个（`183M -> 41M`）。
+  2. 容器护栏与日志轮转：`astrbot`（`2048m / 3072m / 1.5C / 256 PIDs`）、`llbot`（`768m / 1024m / 0.75C / 128 PIDs`）、`piik`（`256m / 384m / 0.5C / 64 PIDs`），全部开启 `json-file` 日志轮转 `10m × 3`。
+  3. AstrBot 与插件调优：QQ 与微信双配置均启用 `fallback_provider_ids: ["deepseek/deepseek-flash"]`、官方 `https://pypi.org/simple/` 与 `30/5/0.25/40000` 压缩参数；`gemini_image_generation` 并发降为 `2`、缓存/画廊上限 `256M`。
+  4. 定向清理：移除废弃容器 `snowluma-trial` / `snowluma-trial-before-20261104`、旧卷 `lumi-snowluma-*`、旧回滚镜像 `lumi-rollback/*:20261104` 及 `/home/ubuntu/lumi-update-20261104`（按红线保留 `lumi-local/snowluma:2.4.0` 与 `/home/ubuntu/backups/snowluma-archive/` 只读离线冷备）。
+- **最终结果**：磁盘由 `27G` 降至 **`19G / 77G`（余量 59G / 76%）**，内存可用 **`2.8 GiB`**（Swap `83 MiB`）；重建后 `llbot` 免扫码自动快登并重连 AstrBot，`Gemini 图像生成` / `LivingMemory` / QQ / 微信全部就绪。
+
 ---
 
 ## 2026-12-14｜SnowLuma 漏收消息根因实锤、自研补漏插件部署与 AGY 上下文治理
