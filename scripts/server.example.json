@@ -15,6 +15,13 @@
       "remote_host": "127.0.0.1",
       "remote_port": 6185
     },
+    "llbot": {
+      "label": "LuckyLilliaBot WebUI",
+      "local_host": "127.0.0.1",
+      "local_port": 13080,
+      "remote_host": "127.0.0.1",
+      "remote_port": 3080
+    },
     "snowluma": {
       "label": "SnowLuma noVNC",
       "local_host": "127.0.0.1",

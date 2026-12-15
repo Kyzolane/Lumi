@@ -11,7 +11,41 @@ services:
     ports:
       - "127.0.0.1:6185:6185"
     networks: [lumi]
+  llbot:
+    image: linyuchen/llbot:latest
+    restart: unless-stopped
+    command:
+      - "--plugin"
+      - "@luckylillia-dev/plugin-nt-protocol"
+      - "--plugin"
+      - "@luckylillia-dev/plugin-onebot11"
+      - "--plugin"
+      - "@luckylillia-dev/plugin-ffmpeg"
+    environment:
+      TZ: Asia/Shanghai
+      WEBUI_PORT: "3080"
+      NTQQ_MODE: direct
+      NTQQ_PROTOCOL: linux
+      NTQQ_SIGN_CDN: cf
+      NTQQ_ACCOUNT: "${NTQQ_ACCOUNT:-}"
+      ONEBOT_WS_REVERSE_URL: "ws://astrbot:6199/ws"
+      ONEBOT_WS_REVERSE_TOKEN: "${ONEBOT_WS_REVERSE_TOKEN:-}"
+    volumes:
+      - ./runtime/llbot:/app/llbot/data:rw
+    ports:
+      - "127.0.0.1:3080:3080"
+    networks: [lumi]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:'+(process.env.WEBUI_PORT||3080)).then(()=>process.exit(0),()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
   snowluma:
+    profiles: ["snowluma-legacy"]
+    # 已于 2026-12-15 由 LuckyLilliaBot (llbot) 替代；保留此定义仅作冷备回滚参考。
     # 上游仓库与 Docker Hub 镜像已于 2026-11 转为 Private/不可拉取。
     # 原镜像摘要: motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667
     # 恢复前必须先从离线冷备导入镜像: docker load -i snowluma-2.4.0-9b035551e861.tar.gz

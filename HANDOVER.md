@@ -1,22 +1,28 @@
 # HANDOVER.md — Lumi 线上架构、补丁清单与运维交接
 
-> 更新日期：2026-12-14（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
+> 更新日期：2026-12-15（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
 
 ## 1. 当前线上架构（日本 2C4G 云服务器）
 
-- **运行形态**：Docker 双容器（均监听宿主机 `127.0.0.1` 管理端口，经本机 SSH 隧道访问）：
+- **运行形态**：Docker 双主力容器（均监听宿主机 `127.0.0.1` 管理端口，经本机 SSH 隧道访问）：
   - **`astrbot`**（AstrBot 4.29.4，镜像固定摘要 `soulter/astrbot@sha256:72f341f0ffcf6621ef820277642c5d63955f7beeac3683433ce09cac96379c78`）
     - 宿主机数据卷：`/home/ubuntu/astrbot/data` -> `/AstrBot/data`
     - 管理端口：`127.0.0.1:6185`（本机映射 `16185`）
     - 持久化工具：`/AstrBot/data/bin/yt-dlp`、`/AstrBot/data/bin/agy`（`1.5.14`，供 `astrbot_plugin_antigravity_acp` 调用）；重建镜像时 `deploy/Dockerfile.astrbot` 亦预装 `yt-dlp` 至 `/usr/local/bin/yt-dlp`，镜像内置 `ffmpeg 7.1.5`
-  - **`snowluma-trial`**（SnowLuma 2.4.0，原上游摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`，已锁定本地标签 `lumi-local/snowluma:2.4.0`）
+  - **`llbot`**（LuckyLilliaBot `9.0.13`，镜像 `linyuchen/llbot:latest`，`Node 24 Alpine`，2026-12-15 上线替代 SnowLuma）
+    - 编排与数据目录：`/home/ubuntu/llbot/docker-compose.yml`、`/home/ubuntu/llbot/data` -> `/app/llbot/data`（内含 `auth_token.txt`、`webui_token.txt` 与持久化登录态 `qq-session-*.json`）
+    - 运行模式：无头纯协议 `NTQQ_MODE=direct`、`NTQQ_PROTOCOL=linux`、`NTQQ_SIGN_CDN=cf`（日本节点直连 Cloudflare 边缘节点 ~13ms）；常驻内存仅约 `158 MiB`（较 SnowLuma 释放约 `850 MiB` 内存与 Swap）
+    - 已装插件：`@luckylillia-dev/plugin-nt-protocol@1.1.9`、`@luckylillia-dev/plugin-onebot11@1.3.0`、`@luckylillia-dev/plugin-ffmpeg@1.1.5`
+    - 管理端口：WebUI `127.0.0.1:3080`（本机映射 `13080`，密码存于本机 `.local/llbot_webui_token.txt`，不入 Git）
+    - 通信方式：同处 `astrbot_astrbot_network`，OneBot v11 反向 WebSocket 客户端直连 `ws://astrbot:6199/ws`
+  - **`snowluma-trial`（已停机冷备，随时可 10 秒回滚）**（SnowLuma 2.4.0，原上游摘要 `motricseven7/snowluma@sha256:9b035551e8615a20d8367601a6a61c641796d9ed870f5501830f045b68f74667`，已锁定本地标签 `lumi-local/snowluma:2.4.0`）
+    - 已设 `--restart=no` 并 `docker stop`；如需回滚，停掉 `llbot` 后 `docker start snowluma-trial` 即可恢复。
     - **⚠️ 上游已 Private / Docker Hub 不可拉取**：严禁执行 `docker image prune -a` / `docker system prune -a` / `docker rmi` / `docker pull motricseven7/snowluma`。
     - 离线镜像冷备（双地保存，均经 SHA256 校验）：
       - 线上宿主机：`/home/ubuntu/backups/snowluma-archive/snowluma-2.4.0-9b035551e861.tar.gz`（含 `SHA256SUMS` 与 `snowluma-2.4.0-image-inspect.json`，只读权限 `444`）
       - 本机 PC 副本：`.local/backups/snowluma/`（由 `scripts/backup_snowluma_image.py` 拉取并校验，`.gitignore` 排除）
-    - 命名卷：`lumi-snowluma-config`、`lumi-snowluma-qq`、`lumi-snowluma-data`
-    - 管理端口：WebUI `127.0.0.1:5099`（本机 `15099`）、noVNC QQ 桌面 `127.0.0.1:6081`（本机 `16081`）
-    - 通信方式：OneBot v11 反向 WebSocket 客户端连 `ws://astrbot:6199/ws`
+    - 命名卷：`lumi-snowluma-config`、`lumi-snowluma-qq`、`lumi-snowluma-data`（完整保留）
+    - 原管理端口：WebUI `127.0.0.1:5099`（本机 `15099`）、noVNC QQ 桌面 `127.0.0.1:6081`（本机 `16081`）
 - **已清理历史组件**：NapCat 与旧 `lumi-recovery` 已于 2026-11-06 移除；AstrBot 内保留历史平台 ID `qq-napcat` 仅用于兼容既有群白名单，不代表部署 NapCat。
 - **在线平台与模型**：
   - 平台：`qq-napcat`（`aiocqhttp`）、`weixin_personal_joux`（`weixin_oc`）
@@ -29,7 +35,7 @@
 
 | 插件目录 | 来源 | 版本 | 说明 / 定制状态 |
 | --- | --- | --- | --- |
-| `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | 2026-12-14 新增，针对 SnowLuma Linux 原生 hook ~1% 静默漏包的只读历史跳号补抓插件（含 `/gap_status`） |
+| `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | 2026-12-14 针对 SnowLuma 原生 hook 静默漏包开发的只读补抓插件；迁至 LuckyLilliaBot 后确认收发稳定可在 WebUI 禁用 |
 | `astrbot_plugin_antigravity_acp` | 第三方 | 0.15.2 | 2026-12-14 升级至 0.15.2（原生内置近期历史图片窗口，已替代旧 `0.7.4` `media.py` 补丁）；经官方 `agy` ACP 接入 Gemini 4 Neon（`low` 档、`max_concurrent=2`、已开工具与识图） |
 | `astrbot_plugin_gemini_image_generation` | 第三方 | v4.1.1 | 2026-11-23 新增，当前主力生图插件（已配硅基流动 `Qwen/Qwen-Image`） |
 | `astrbot_plugin_steam_price_heybox` | 第三方 | 1.3.0 | 2026-11-22 新增，Steam 价格查询（小黑盒） |
@@ -76,9 +82,10 @@
 本机配置保存在 `.local/server.json`（已 `.gitignore`，模板见 `scripts/server.example.json`）。
 
 - **一键开启管理隧道（Windows）**：双击 `scripts/start_tunnels.cmd`（或运行 `scripts/start_tunnels.ps1`）
+  - LuckyLilliaBot WebUI：`http://127.0.0.1:13080/`
   - AstrBot：`http://127.0.0.1:16185/`
-  - SnowLuma WebUI：`http://127.0.0.1:15099/`
-  - SnowLuma noVNC：`http://127.0.0.1:16081/`
+  - SnowLuma WebUI（冷备回滚用）：`http://127.0.0.1:15099/`
+  - SnowLuma noVNC（冷备回滚用）：`http://127.0.0.1:16081/`
 - **远程执行只读/维护脚本**：
   ```powershell
   python scripts/remote_exec.py path/to/script.sh

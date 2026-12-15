@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-15｜QQ 协议端由 SnowLuma 平滑迁移至 LuckyLilliaBot（LLBot 9.0.13）
+
+- **背景**：为彻底摆脱 SnowLuma Linux 原生 hook ~1% 静默漏消息问题并降低 2C4G 服务器内存压力，决定将 QQ OneBot v11 协议端替换为官方开源的 **LuckyLilliaBot（LLBot 9.0.13）** 无头纯协议模式。
+- **日本节点线路核验**：
+  - 实测日本宿主机直连 `https://api-auth.luckylillia.com/v1/auth/config` 返回 `HTTP 200`，TCP 建连仅 `13ms`（`NTQQ_SIGN_CDN=cf` 直走 Cloudflare 东京边缘节点，Auth Token 校验一次通过 `512ms`）。
+- **部署与切换过程（AstrBot 零重启）**：
+  1. 拉取官方镜像 `linyuchen/llbot:latest`（`263MB`，`Node 24 Alpine`），在 `/home/ubuntu/llbot/` 建立独立编排，加入现有 `astrbot_astrbot_network`，挂载 `/home/ubuntu/llbot/data:/app/llbot/data:rw`，WebUI 仅监听 `127.0.0.1:3080`（本机隧道 `13080`）。
+  2. 启用 3 个官方插件：`@luckylillia-dev/plugin-nt-protocol@1.1.9`（`NTQQ_MODE=direct`、`NTQQ_PROTOCOL=linux`、`NTQQ_SIGN_CDN=cf`）、`@luckylillia-dev/plugin-onebot11@1.3.0`（反向 WS 直连 `ws://astrbot:6199/ws`，复用既有 Token）、`@luckylillia-dev/plugin-ffmpeg@1.1.5`（语音/视频转码）。
+  3. 安全停机 `snowluma-trial`（先 `docker update --restart=no` 再 `docker stop`，完整保留 `lumi-local/snowluma:2.4.0` 绝版镜像、命名卷及宿主机/本机双地冷备，随时可 10 秒回滚）。
+  4. 用户通过本机 `http://127.0.0.1:13080/` 扫码完成登录，持久化会话文件 `qq-session-*.json` 生成，AstrBot 无需重启自动打印 `aiocqhttp(OneBot v11) 适配器已连接。`，心跳事件正常上报。
+- **资源收益**：
+  - `llbot` 常驻仅占 **`157.9 MiB` 内存 / `0.11%` CPU**；宿主机可用内存由 `2.0 GiB` 提升至 **`2.7 GiB`**，Swap 占用由 `942 MiB` 降至 **`98 MiB`**。
+- **后续收尾**：实测私聊、群聊、图片与语音收发正常后，可在 AstrBot WebUI 禁用原 SnowLuma 过渡补漏插件 `astrbot_plugin_lumi_gap_recovery`。
+
+---
+
 ## 2026-12-14｜SnowLuma 漏收消息根因实锤、自研补漏插件部署与 AGY 上下文治理
 
 ### 1. 排查群 `965114687` `19:43:36` 漏收消息（实锤 SnowLuma Linux 原生 hook 竞态）

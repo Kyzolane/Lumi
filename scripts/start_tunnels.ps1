@@ -13,7 +13,7 @@ try {
         throw "找不到 Python：$pythonExe"
     }
 
-    $order = @('snowluma', 'snowluma_webui', 'astrbot')
+    $order = @('llbot', 'astrbot', 'snowluma', 'snowluma_webui')
     foreach ($key in $order) {
         $spec = $cfg.tunnels.$key
         if (-not $spec) { continue }
