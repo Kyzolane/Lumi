@@ -19,6 +19,8 @@
 - **LivingMemory（2.9.0）群聊独立记忆空间与工具微调**：
   - 将心流白名单群加入 `access_control.allowed_ids`（替换旧主动回复测试群）并填入 `filtering_settings.isolated_sessions`，形成**双向硬隔离**的专属群聊记忆空间（私聊仍保持 `memory_scope_mode=global` 跨 QQ/微信互通，与群聊互不串台）。
   - 在 `access_control.identity_aliases` 补齐熟人群友映射，开启 `agent_tools.enable_memorize_tool` 与 `enable_forget_tool`，`enable_full_group_capture` 保持关闭以节省总结额度。
+  - 从历史停用的 `astrbot_plugin_self_learning/messages.db` 找回 2026-12-04～12-05 心流白名单群 257 条完整对话，精炼为 4 条高价值长期记忆（含架构课与称呼渊源、成员画像与专属梗）备份后写入 `livingmemory.db`（`id=48~51`）并同步写入 BM25 全文索引，实测群内精准命中且与私聊完全隔离。
+  - 修复 `siliconflow_bge_m3`（`BAAI/bge-m3`，1024 维）失效 Key（`401 -> HTTP 200 OK`）并移除空 Key 重复项 `openai_embeddingsiliconflow_bge_m3`；LivingMemory 后台自动完成 `id=48~51` 向量补写（`4/4`，`0` 失败），全库 `41/41` BM25 + 向量索引一致。
 
 ---
 

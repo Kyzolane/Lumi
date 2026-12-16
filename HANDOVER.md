@@ -23,7 +23,7 @@
   - 平台：`qq-napcat`（`aiocqhttp`）、`weixin_personal_joux`（`weixin_oc`）
   - 主对话模型：`agy_setup_6c7c6013dbe6`（**Gemini 4 Neon**，`thought_level: low`，经 `astrbot_plugin_antigravity_acp` 调用 `/AstrBot/data/bin/agy`，已开 `text` + `image` + `tool_use`，`max_concurrent=1`）
   - 生图渠道：`astrbot_plugin_gemini_image_generation`（硅基流动 `Qwen/Qwen-Image`，旧 `astrbot_plugin_lumi_image` 已禁用）
-  - 向量与辅助模型：`siliconflow_bge_m3` / `openai_embeddingsiliconflow_bge_m3`、`deepseek/deepseek-flash`（GPT/Codex 订阅已停用，`oauth_plug_openai_codex/gpt-6.1-sol` 已下线）
+  - 向量与辅助模型：`siliconflow_bge_m3`（`BAAI/bge-m3`，1024 维，2026-12-16 已更新有效 Key 并修复 401，冗余空项 `openai_embeddingsiliconflow_bge_m3` 已清理）、`deepseek/deepseek-flash`（GPT/Codex 订阅已停用，`oauth_plug_openai_codex/gpt-6.1-sol` 已下线）
 - **人设**：`data_v4.db` 内含 `default` 与 `Lumi`（2026-12-05 用户已在 AstrBot 后台按“真实社交敬称 + 察觉自嘲低落不顺着自贬接梗”微调；待下次 `export_snapshot.py` 同步回 `config-templates/astrbot/personas.json`）。
 
 ## 2. 线上插件清单（共 14 个，其中 11 个启用、3 个禁用）
