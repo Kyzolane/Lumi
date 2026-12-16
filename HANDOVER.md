@@ -1,6 +1,6 @@
 # HANDOVER.md — Lumi 线上架构、补丁清单与运维交接
 
-> 更新日期：2026-12-15（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
+> 更新日期：2026-12-16（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
 
 ## 1. 当前线上架构（日本 2C4G 云服务器）
 
@@ -26,10 +26,11 @@
   - 向量与辅助模型：`siliconflow_bge_m3` / `openai_embeddingsiliconflow_bge_m3`、`deepseek/deepseek-flash`（GPT/Codex 订阅已停用，`oauth_plug_openai_codex/gpt-6.1-sol` 已下线）
 - **人设**：`data_v4.db` 内含 `default` 与 `Lumi`（2026-12-05 用户已在 AstrBot 后台按“真实社交敬称 + 察觉自嘲低落不顺着自贬接梗”微调；待下次 `export_snapshot.py` 同步回 `config-templates/astrbot/personas.json`）。
 
-## 2. 线上插件清单（共 13 个，其中 10 个启用、3 个禁用）
+## 2. 线上插件清单（共 14 个，其中 11 个启用、3 个禁用）
 
 | 插件目录 | 来源 | 版本 | 说明 / 定制状态 |
 | --- | --- | --- | --- |
+| `astrbot_plugin_Heartflow` | 第三方 | 2.5.0 | **含本地补丁**（见 3.4）；2026-12-16 新增，基于 `deepseek/deepseek-flash` 五维评分的群聊心流意图判断（已启用群白名单，关闭原生 `active_reply`） |
 | `astrbot_plugin_lumi_bili_reader` | 自研 | v0.1.0 | 2026-12-15 新增，专为 2C4G 日本机房设计的极轻量只读 B 站双通道看视频插件（群聊/私聊链接与分享卡片自动解析：字幕/AI总结 + 海外 CDN 免费 SenseVoiceSmall 音频转写 + 免全量下载 HTTP 抽帧 4~6 张 + 热评 Top 5），替代 `bilibili_ai_bot` |
 | `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | **已禁用**（2026-12-15 迁至 LuckyLilliaBot 后不再需要 SnowLuma 补漏插件） |
 | `astrbot_plugin_antigravity_acp` | 第三方 | 0.15.2 | 2026-12-14 升级至 0.15.2（原生内置近期历史图片窗口，已替代旧 `0.7.4` `media.py` 补丁）；经官方 `agy` ACP 接入 Gemini 4 Neon（`low` 档、`max_concurrent=2`、已开工具与识图） |
@@ -37,7 +38,7 @@
 | `astrbot_plugin_steam_price_heybox` | 第三方 | 1.3.0 | 2026-11-22 新增，Steam 价格查询（小黑盒） |
 | `astrbot_plugin_lumi_breeze` | 自研 | v0.1.0 | Breeze 语音合成插件（含群聊与权限支持） |
 | `astrbot_plugin_bilibili_ai_bot` | 第三方 | 2.3.3 | 2026-12-14 升级至 2.3.3（目录重构，原 1.7.3 本地只读补丁已被覆盖，待核查工具权限与 `yt-dlp` 路径） |
-| `astrbot_plugin_livingmemory` | 第三方 | 2.9.0 | 长期记忆插件（已修 `identity_aliases` 换行符，绑定 `agy_setup_6c7c6013dbe6`） |
+| `astrbot_plugin_livingmemory` | 第三方 | 2.9.0 | 长期记忆插件（绑定 `agy_setup_6c7c6013dbe6`；已为心流白名单群开启 `isolated_sessions` 双向独立记忆空间，补齐熟人群友 `identity_aliases`，启用 `enable_memorize_tool` / `enable_forget_tool`，保持 `enable_full_group_capture=false`） |
 | `astrbot_plugin_meme_manager` | 第三方 | 5.3.3 | 表情包管理插件（内置 `official-001` 398 张图） |
 | `astrbot_plugin_anysearch` | 第三方 | v0.3 | 联网搜索插件 |
 | `astrbot_plugin_self_learning` | 第三方 | 4.7.2 | **已禁用**（2026-12-10，因 `enable_llm_hooks=false` 零注入效果且后台空转刷日志） |
@@ -72,6 +73,11 @@
 
 ### 3.3 `astrbot_plugin_antigravity_acp`（已由上游 0.15.2 原生吸收）
 - 2026-12-14 曾对 `0.7.4` 的 `agy_provider/media.py` 打历史图片预算淘汰补丁（原文件备份于 `/home/ubuntu/astrbot/data/backups/agy_provider_media.py.20261214_133015.bak`）；同日插件升级至 `0.15.2` 后，上游已原生内置 `keep_recent_image_turns`（默认保留最近 2 轮），不再需要维护该本地补丁。
+
+### 3.4 `astrbot_plugin_Heartflow`（2.5.0）
+- **`main.py`（`_judge_with_llm`）**：
+  - **背景**：上游默认将 Lumi 完整人设置于 System Prompt 顶部，并将群聊历史以 `user`/`assistant` 多轮对话形式传给小模型，导致 `deepseek/deepseek-flash` 频繁入戏直接以 Lumi 口吻聊天，触发 `小参数模型返回JSON解析失败` 警告、多次重试甚至偶发超时放弃。
+  - **补丁**：将 System Prompt 首尾加严为「只输出 JSON 的后台评分器」、用 `<persona_reference>` 框定角色参考，并将近期群聊历史展平为只读文本块放入用户消息（传 `contexts=[]`，保留 `image_urls` 不变）；原文件备份于 `/home/ubuntu/astrbot/data/backups/heartflow_main.py.20261216_194540.bak`。实测原失败样例 3/3 首次即输出合法 JSON。
 
 ## 4. 本机运维与快照脚本
 

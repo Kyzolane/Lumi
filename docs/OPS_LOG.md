@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-16｜群聊心流插件（Heartflow）入戏警告修复与白名单群定时任务路由
+
+- **上线 Heartflow（2.5.0）并修复 `deepseek/deepseek-flash` JSON 解析警告**：
+  - **现象**：日志高频出现 `[astrbot_plugin_Heartflow] [WARN] 小参数模型返回JSON解析失败 (尝试 1/4)`，模型直接以 Lumi 口吻回复群友（如“看眼缘 懂吧”“行，不问”），引发多次重试、偶发 4 次失败放弃或 30 秒超时。
+  - **根因**：上游将完整长人设放在 System Prompt，并将近期群聊以 `user`/`assistant` 多轮对话传入，诱导 `deepseek-flash` 续写聊天而非输出评分 JSON。
+  - **修复**：备份至 `/home/ubuntu/astrbot/data/backups/heartflow_main.py.20261216_194540.bak`，修改 `_judge_with_llm`：将评分器规则置顶置底、用 `<persona_reference>` 包裹人设参考、把近期群聊展平为只读文本块并传 `contexts=[]`（保留 `image_urls` 图文判断不变）。实测 3 条原失败样本 3/3 首次返回合法 JSON。
+- **关闭原生 `active_reply` 并为白名单群开启独立 `group_cron` 定时任务配置路由**：
+  - 停机备份 `cmd_config.json` 与 `data_v4.db` 至 `/home/ubuntu/astrbot/data/backups/cron-route-20261216_194853/`（`llbot` 全程未重启）。
+  - 在默认配置 `cmd_config.json` 中关闭 `provider_ltm_settings.active_reply`（`enable=false`、`whitelist=[]`，移除旧主动回复白名单群），保持全局默认 `proactive_capability.add_cron_tools=false`。
+  - 基于默认配置克隆新建独立配置文件 `group_cron`（仅将 `add_cron_tools` 设为 `true`），通过 `data_v4.db` `preferences`（`abconf_mapping` + `umop` `config_binding`）仅路由至当前 Heartflow 白名单群。
+  - 重启 `astrbot`（10s 就绪）验收：`Heartflow 2.5.0` 初始化正常、`aiocqhttp` 重连正常、AGY OAuth 凭据完好、`SQLite PRAGMA integrity_check = ok`。
+- **LivingMemory（2.9.0）群聊独立记忆空间与工具微调**：
+  - 将心流白名单群加入 `access_control.allowed_ids`（替换旧主动回复测试群）并填入 `filtering_settings.isolated_sessions`，形成**双向硬隔离**的专属群聊记忆空间（私聊仍保持 `memory_scope_mode=global` 跨 QQ/微信互通，与群聊互不串台）。
+  - 在 `access_control.identity_aliases` 补齐熟人群友映射，开启 `agent_tools.enable_memorize_tool` 与 `enable_forget_tool`，`enable_full_group_capture` 保持关闭以节省总结额度。
+
+---
+
 ## 2026-12-15｜QQ 协议端由 SnowLuma 平滑迁移至 LuckyLilliaBot（LLBot 9.0.13）
 
 - **背景**：为彻底摆脱 SnowLuma Linux 原生 hook ~1% 静默漏消息问题并降低 2C4G 服务器内存压力，决定将 QQ OneBot v11 协议端替换为官方开源的 **LuckyLilliaBot（LLBot 9.0.13）** 无头纯协议模式。
