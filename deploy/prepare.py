@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Prepare runtime/ for AstrBot + SnowLuma deployment.")
+    parser = argparse.ArgumentParser(description="Prepare runtime/ for AstrBot + LuckyLilliaBot deployment.")
     parser.add_argument(
         "--runtime-dir",
         type=Path,
@@ -24,7 +24,7 @@ def main() -> int:
     repo_root = deploy_dir.parent
     runtime = args.runtime_dir.resolve() if args.runtime_dir else (deploy_dir / "runtime")
 
-    if runtime.exists():
+    if runtime.exists() or runtime.is_symlink():
         raise SystemExit(f"runtime already exists ({runtime}); refusing overwrite")
 
     plugins_src = repo_root / "plugins"
@@ -37,29 +37,25 @@ def main() -> int:
     shutil.copytree(templates_src / "astrbot", astrbot_dst)
     shutil.copytree(plugins_src, astrbot_dst / "plugins")
 
-    snow_cfg_dir = runtime / "snowluma" / "config"
-    snow_cfg_dir.mkdir(parents=True)
-    snow_cfg = json.loads((templates_src / "snowluma" / "onebot.example.json").read_text(encoding="utf-8"))
+    (runtime / "llbot").mkdir(mode=0o700)
 
     token = secrets.token_urlsafe(32)
     admin_password = secrets.token_urlsafe(24)
 
     credentials = runtime / "local-credentials.txt"
     credentials.write_text(
-        f"AstrBot username: astrbot\nAstrBot initial password: {admin_password}\n",
+        f"AstrBot username: astrbot\nAstrBot initial password: {admin_password}\n"
+        f"ws_reverse_token: {token}\n",
         encoding="utf-8",
     )
     if os.name != "nt":
         credentials.chmod(0o600)
 
-    for net in snow_cfg.get("networks", {}).values():
-        for entry in net:
-            entry["accessToken"] = token
-
-    snow_text = json.dumps(snow_cfg, ensure_ascii=False, indent=2) + "\n"
-    (snow_cfg_dir / "onebot.example.json").write_text(snow_text, encoding="utf-8")
-    # Account file name is an existing deployment identifier, not a login credential.
-    (snow_cfg_dir / "onebot_2303810493.json").write_text(snow_text, encoding="utf-8")
+    # Keep the pairing secret outside both bind mounts.
+    env = runtime / "lumi.env"
+    env.write_text(f"ONEBOT_WS_REVERSE_TOKEN={token}\n", encoding="utf-8")
+    if os.name != "nt":
+        env.chmod(0o600)
 
     matched = 0
     for p in [astrbot_dst / "cmd_config.json", *sorted((astrbot_dst / "config").glob("abconf*.json"))]:
@@ -85,7 +81,7 @@ def main() -> int:
     if not matched:
         raise SystemExit("No OneBot adapter found; configure matching tokens manually")
 
-    print(f"Runtime prepared at {runtime}. Configure API credentials and logins before use.")
+    print(f"Runtime prepared at {runtime}. Use docker compose --env-file runtime/lumi.env; configure API credentials and logins before use.")
     return 0
 
 

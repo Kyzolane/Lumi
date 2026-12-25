@@ -1,0 +1,4 @@
+# Never include live data, OAuth state or private archives in the build context.
+**
+!Dockerfile.astrbot
+!requirements-runtime.txt
