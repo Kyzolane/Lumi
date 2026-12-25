@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -15,12 +16,18 @@ REMOTE_EXPORT_SCRIPT = r'''
 import datetime, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, tarfile, tempfile
 from pathlib import Path
 
-ROOT = Path('/home/ubuntu/astrbot/data')
+container = json.loads(subprocess.check_output(['docker', 'container', 'inspect', 'astrbot']))[0]
+mounts = [m for m in container['Mounts'] if m['Destination'].rstrip('/') == '/AstrBot/data']
+if len(mounts) != 1 or mounts[0]['Type'] not in ('bind', 'volume'):
+    raise SystemExit('Check AstrBot data mount')
+ROOT = Path(mounts[0]['Source']).resolve(strict=True)
+if not (ROOT / 'cmd_config.json').is_file() or not (ROOT / 'plugins').is_dir():
+    raise SystemExit('Incomplete AstrBot data mount')
 TS = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
 WORK = Path(tempfile.mkdtemp(prefix=f'lumi-export-{TS}-'))
 STAGE = WORK / 'stage'
 STAGE.mkdir(mode=0o700)
-TAR_PATH = Path(f'/tmp/lumi-export-{TS}.tar.gz')
+TAR_PATH = WORK / 'snapshot.tar.gz'
 
 # Explicit credential/session key regex — applied ONLY to real runtime config JSONs, NEVER to plugin source or _conf_schema.json!
 SECRET_KEY_RE = re.compile(
@@ -122,13 +129,7 @@ for src in config_sources:
     cleaned = sanitize_config_value(data, f'astrbot/{rel}')
     write_json(f'config-templates/astrbot/{rel}', cleaned)
 
-# 2. Export SnowLuma OneBot example config (sanitized)
-snow_raw = subprocess.check_output(
-    ['docker', 'exec', 'snowluma-trial', 'cat', '/app/data/config/onebot_2303810493.json'],
-    text=True,
-)
-snow_cleaned = sanitize_config_value(json.loads(snow_raw), 'snowluma/onebot.example.json')
-write_json('config-templates/snowluma/onebot.example.json', snow_cleaned)
+# 2. LLBot uses deployment environment variables. Never export its login directory.
 
 # 3. Export personas (read-only SQLite URI)
 conn = sqlite3.connect('file:' + str(ROOT / 'data_v4.db') + '?mode=ro', uri=True)
@@ -220,11 +221,8 @@ for d in sorted((ROOT / 'plugins').iterdir()):
     }
     manifest['plugins'].append(entry)
 
-ENV_ALLOW = {
-    'TZ', 'SNOWLUMA_WEBUI_HOST', 'SNOWLUMA_WEBUI_PORT', 'SNOWLUMA_QQ_FLAGS',
-    'SNOWLUMA_LOG_LEVEL', 'SNOWLUMA_SCREEN', 'SNOWLUMA_HOOK_AUTOLOAD',
-}
-for cname in ['astrbot', 'snowluma-trial']:
+ENV_ALLOW = {'TZ', 'NTQQ_MODE', 'NTQQ_PROTOCOL', 'NTQQ_SIGN_CDN', 'WEBUI_PORT'}
+for cname in ['astrbot', 'llbot']:
     d = json.loads(subprocess.check_output(['docker', 'inspect', cname]))[0]
     img = json.loads(subprocess.check_output(['docker', 'image', 'inspect', d['Image']]))[0]
     env_map = {}
@@ -281,8 +279,12 @@ rr_path.write_text(json.dumps(rr, ensure_ascii=False, indent=2) + '\n', encoding
 # 8. Package into temp tarball (readable by ubuntu user for SFTP)
 with tarfile.open(TAR_PATH, 'w:gz') as tar:
     tar.add(STAGE, arcname='snapshot')
-os.chmod(TAR_PATH, 0o644)
-shutil.rmtree(WORK, ignore_errors=True)
+os.chmod(TAR_PATH, 0o600)
+shutil.rmtree(STAGE)
+# SFTP runs as the calling SSH user, not root.
+if 'SUDO_UID' in os.environ:
+    for path in (TAR_PATH, WORK):
+        os.chown(path, int(os.environ['SUDO_UID']), int(os.environ['SUDO_GID']))
 print(json.dumps({
     'status': 'EXPORT_OK',
     'tar_path': str(TAR_PATH),
@@ -338,6 +340,8 @@ def main() -> int:
 
         import json
         info = json.loads(out_text.splitlines()[-1])
+        if not re.fullmatch(r"/tmp/lumi-export-[a-zA-Z0-9_-]+/snapshot\.tar\.gz", info["tar_path"]):
+            raise RuntimeError("Unexpected remote snapshot path")
         remote_tar = info["tar_path"]
         print(
             f"      Remote export OK: {info['plugins']} plugins ({info['plugin_files']} files), "
@@ -356,7 +360,7 @@ def main() -> int:
     finally:
         if remote_tar:
             try:
-                _, o, _ = client.exec_command(f"sudo -n rm -f {remote_tar}", timeout=15)
+                _, o, _ = client.exec_command(f"rm -f -- {remote_tar} && rmdir -- {remote_tar.rsplit('/', 1)[0]}", timeout=15)
                 o.channel.recv_exit_status()
             except Exception:
                 pass
@@ -371,7 +375,8 @@ def main() -> int:
         snap = extract_dir / "snapshot"
 
         safe_replace_dir(snap / "plugins", REPO_ROOT / "plugins")
-        safe_replace_dir(snap / "config-templates", REPO_ROOT / "config-templates")
+        # Preserve the historical, offline SnowLuma template.
+        safe_replace_dir(snap / "config-templates" / "astrbot", REPO_ROOT / "config-templates" / "astrbot")
         deploy_dir = REPO_ROOT / "deploy"
         deploy_dir.mkdir(parents=True, exist_ok=True)
         for fname in ("requirements-runtime.txt", "snapshot-manifest.json", "redaction-report.json"):
