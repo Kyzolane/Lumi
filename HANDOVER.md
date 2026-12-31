@@ -1,6 +1,6 @@
 # HANDOVER.md — Lumi 线上架构、补丁清单与运维交接
 
-> 更新日期：2026-12-16（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
+> 更新日期：2026-12-31（详细排障与变更时间线见 [docs/OPS_LOG.md](docs/OPS_LOG.md)）
 
 ## 1. 当前线上架构（日本 2C4G 云服务器）
 
@@ -26,10 +26,12 @@
   - 向量与辅助模型：`siliconflow_bge_m3`（`BAAI/bge-m3`，1024 维，2026-12-16 已更新有效 Key 并修复 401，冗余空项 `openai_embeddingsiliconflow_bge_m3` 已清理）、`deepseek/deepseek-flash`（GPT/Codex 订阅已停用，`oauth_plug_openai_codex/gpt-6.1-sol` 已下线）
 - **人设**：`data_v4.db` 内含 `default` 与 `Lumi`（2026-12-05 用户已在 AstrBot 后台按“真实社交敬称 + 察觉自嘲低落不顺着自贬接梗”微调；待下次 `export_snapshot.py` 同步回 `config-templates/astrbot/personas.json`）。
 
-## 2. 线上插件清单（共 14 个，其中 11 个启用、3 个禁用）
+## 2. 线上插件清单（共 16 个，其中 13 个启用、3 个禁用）
 
 | 插件目录 | 来源 | 版本 | 说明 / 定制状态 |
 | --- | --- | --- | --- |
+| `astrbot_plugin_lumi_mention_follow` | 自研 | v0.1.0 | 2026-12-31 新增，以 `priority=2000` 介于 `lumi_qq_face` 与 `Heartflow` 之间，按 `(群会话, 发送者ID)` 静默维护 60s 单独 `@Lumi` / 单独喊 `lumi` 跟进窗口（防跨人误抢，支持后续纯文字/图片/语音/QQ表情直达主模型，并在 `on_llm_request` 注入上下文提醒；替代会跨人误抢且忽略纯图的 AstrBot 内置 `empty_mention_waiting`） |
+| `astrbot_plugin_lumi_qq_face` | 自研 | v0.1.0 | 2026-12-21 新增，以 `priority=sys.maxsize` 将 QQ 官方表情（292 条 NTQQ `sysface` + 165 条 QQ Emoji）与商城表情（`mface`）实时转为 `[QQ表情:名称]`，同时覆盖当前消息、引用 `Reply`、群聊上下文、心流与长期记忆（替换存在优先级/引用缺陷的社区版 `qq_face_to_text`） |
 | `astrbot_plugin_Heartflow` | 第三方 | 2.5.0 | **含本地补丁**（见 3.4）；2026-12-16 新增，基于 `deepseek/deepseek-flash` 五维评分的群聊心流意图判断（已启用群白名单，关闭原生 `active_reply`） |
 | `astrbot_plugin_lumi_bili_reader` | 自研 | v0.1.0 | 2026-12-15 新增，专为 2C4G 日本机房设计的极轻量只读 B 站双通道看视频插件（群聊/私聊链接与分享卡片自动解析：字幕/AI总结 + 海外 CDN 免费 SenseVoiceSmall 音频转写 + 免全量下载 HTTP 抽帧 4~6 张 + 热评 Top 5），替代 `bilibili_ai_bot` |
 | `astrbot_plugin_lumi_gap_recovery` | 自研 | v0.1.0 | **已禁用**（2026-12-15 迁至 LuckyLilliaBot 后不再需要 SnowLuma 补漏插件） |
@@ -75,9 +77,11 @@
 - 2026-12-14 曾对 `0.7.4` 的 `agy_provider/media.py` 打历史图片预算淘汰补丁（原文件备份于 `/home/ubuntu/astrbot/data/backups/agy_provider_media.py.20261214_133015.bak`）；同日插件升级至 `0.15.2` 后，上游已原生内置 `keep_recent_image_turns`（默认保留最近 2 轮），不再需要维护该本地补丁。
 
 ### 3.4 `astrbot_plugin_Heartflow`（2.5.0）
-- **`main.py`（`_judge_with_llm`）**：
-  - **背景**：上游默认将 Lumi 完整人设置于 System Prompt 顶部，并将群聊历史以 `user`/`assistant` 多轮对话形式传给小模型，导致 `deepseek/deepseek-flash` 频繁入戏直接以 Lumi 口吻聊天，触发 `小参数模型返回JSON解析失败` 警告、多次重试甚至偶发超时放弃。
-  - **补丁**：将 System Prompt 首尾加严为「只输出 JSON 的后台评分器」、用 `<persona_reference>` 框定角色参考，并将近期群聊历史展平为只读文本块放入用户消息（传 `contexts=[]`，保留 `image_urls` 不变）；原文件备份于 `/home/ubuntu/astrbot/data/backups/heartflow_main.py.20261216_194540.bak`。实测原失败样例 3/3 首次即输出合法 JSON。
+- **`main.py`（`_judge_with_llm` & `on_group_message`）**：
+  - **背景**：上游默认将 Lumi 完整人设置于 System Prompt 顶部，并将群聊历史以 `user`/`assistant` 多轮对话形式传给小模型，导致 `deepseek/deepseek-flash` 频繁入戏直接以 Lumi 口吻聊天，触发 `小参数模型返回JSON解析失败` 警告、多次重试甚至偶发超时放弃；此外严格评分后对非 `@` 点名呼唤（如句中叫 Lumi）打分偏低且拦截日志默认为 `DEBUG` 不可见。
+  - **补丁**：
+    1. 将 System Prompt 首尾加严为「只输出 JSON 的后台评分器」、用 `<persona_reference>` 框定角色参考，并将近期群聊历史展平为只读文本块放入用户消息（传 `contexts=[]`，保留 `image_urls` 不变）；原文件备份于 `/home/ubuntu/astrbot/data/backups/heartflow_main.py.20261216_194540.bak`。
+    2. 补充点名呼唤评分规则（直接点名/呼唤/向 Lumi 提问下指令时，`relevance`/`willingness`/`social` 给 8-10 分），并将 `心流判断不通过` 日志级别从 `DEBUG` 调整为 `INFO` 便于观察；本次变更前备份于 `/home/ubuntu/astrbot/data/backups/wake-heartflow-20261216_214437/`。
 
 ## 4. 本机运维与快照脚本
 

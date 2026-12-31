@@ -1,0 +1,8 @@
+name: astrbot_plugin_lumi_qq_face
+display_name: Lumi QQ 官方表情识别
+desc: 将 QQ 官方小黄脸/超级表情（Face）与商城表情（mface）按 NTQQ 官方字典实时还原为可读中文标签（如 [QQ表情:勾引]），同时覆盖当前消息、引用回复、群聊上下文、心流与长期记忆。
+version: v0.1.0
+author: Lumi
+astrbot_version: ">=4.24,<5"
+support_platforms:
+  - aiocqhttp

@@ -1,0 +1,22 @@
+{
+  "enabled": {
+    "description": "启用群聊单独 @ 后跟进唤醒",
+    "type": "bool",
+    "default": true
+  },
+  "wait_seconds": {
+    "description": "单独 @Lumi 后等待同一发送者下一条消息的有效时长（秒，建议 45~90）",
+    "type": "int",
+    "default": 60
+  },
+  "allow_bare_name_prefix": {
+    "description": "除单独 @Lumi 外，单独发送唤醒词（如只发一句 lumi / Lumi，不含 /）也开启跟进等待",
+    "type": "bool",
+    "default": true
+  },
+  "inject_llm_hint": {
+    "description": "跟进唤醒时向模型注入一句简短上下文提示，确保 Lumi 明确知道对方刚刚 @ 了自己",
+    "type": "bool",
+    "default": true
+  }
+}

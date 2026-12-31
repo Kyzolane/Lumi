@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-12-31｜自研群聊单独 `@` 跟进唤醒插件 `astrbot_plugin_lumi_mention_follow`（v0.1.0）上线
+
+- **现象**：群聊中群友先发单独一条 `@Lumi`，紧接着再发一句正文（如「想你了」）时，Lumi 无法识别这条紧随其后的消息是在对自己说话，导致无回应。
+- **根因**：
+  1. 当前 `default` 与 `group_cron` 配置中 `platform_settings.empty_mention_waiting=false`；AstrBot 主链路（`internal.py`）、`GroupChatContext` 与 `Heartflow`（第 660 行）均静默跳过无文本纯 `At` 消息，上下文未留下被 `@` 记录，导致 6 秒后的正文落入 `Heartflow` 被误判为未点名（`0.43`）拦截。
+  2. 核查 AstrBot v4.30.4 内置 `handle_empty_mention` 源码，发现其 `DefaultSessionFilter` 仅按 `unified_msg_origin`（整群）建键、不区分发送者（多人活跃群易被他人插话误抢），且写死跳过无文本纯图片消息，因此不适合直接启用内置选项。
+- **修复与部署**：
+  - 自研极轻量零依赖插件 `plugins/astrbot_plugin_lumi_mention_follow/`（`v0.1.0`）：以 `priority=2000` 运行在 `lumi_qq_face`（`sys.maxsize`）之后、`Heartflow`（`1000`）之前，按 `(群会话, 发送者ID)` 静默记录 `60s` 一次性等待窗口（上限 256 条），覆盖单独 `@Lumi` 与单独喊 `lumi`/`Lumi`（排除 `/`）。
+  - 同一发送者在窗口内发出后续文字、图片、语音、视频或 QQ 表情时，直接设 `is_at_or_wake_command=True` 跳过 `Heartflow` 误拦并直达主模型，同时在 `on_llm_request` 注入一句 `<system_reminder>` 明确告知模型对方刚刚单独 `@` 了自己；若他人插话或本人改口 `@他人`/引用他人消息则不误触。
+  - 通过 6 项本地单元测试与 `verify_snapshot.py` 校验，留存备份于 `/home/ubuntu/astrbot/data/backups/deploy-mention-follow-*` 并原子部署至 `/home/ubuntu/astrbot/data/plugins/astrbot_plugin_lumi_mention_follow/`；仅重启 `astrbot`（`11s` HTTP 200 就绪，不动 `llbot` 登录态），日志确认 `lumi_mention_follow`、`lumi_qq_face`、`Heartflow` 与 `aiocqhttp` 均正常就绪，宿主机物理可用内存 `2.7 GiB`（`astrbot` `284 MiB / 2 GiB`）。
+- **实机验证（2026-12-31 `19:08` 群聊实测通过）**：
+  - `19:08:45.662` 发送单独 `@Lumi` -> `19:08:45.665` 静默记录 `记录单独唤醒等待(at) | ttl=60s`（未发多余机械应答）；
+  - `19:08:50.439`（4.8 秒后）发送无 `@` 正文「现在能否看到我说话」-> `19:08:50.442` 精准命中跟进唤醒（`delay=4.8s`），直接绕过 `Heartflow` 评分进入主模型；
+  - `19:08:58.026` Lumi 自然回复「看到了，优化挺快嘛」，全程零报错、准确确认对话对象。
+
+---
+
+## 2026-12-21｜自研极轻量 QQ 官方表情识别插件 `astrbot_plugin_lumi_qq_face`（v0.1.0）上线
+
+- **现象**：QQ 群聊发送官方小黄脸/超级表情（如 `[表情:119]`）时，Lumi 仅看到空白或占位符，引用纯表情消息时更直接显示 `[Empty Text]`。
+- **根因**：
+  1. OneBot v11 仅上报数字 `Face(id=119)`；AstrBot `aiocqhttp` 适配器未做 ID→中文映射，也未将 `Face` 拼入 `message_str`，`GroupChatContext` 仅认 `Plain | Image | Json` 导致纯表情群消息被丢弃，`core/agent_media.py` 解析纯表情引用消息退化为 `[Empty Text]`，`mface` 商城表情则直接跳过。
+  2. 实测社区插件 `astrbot_plugin_qq_face_to_text` 存在三处缺陷：未设 `priority`（默认 `0` 排在 `GroupChatContext` `maxsize-2` 与 `Heartflow` `1000` 之后，群聊上下文完全收不到）、不处理 `Reply` 引用消息、且误用 `str(c)` 拼接 `message_str` 导致出现 `type=<ComponentType.Plain...>` 乱码。
+- **修复与部署**：
+  - 从线上 LLBot 导出 NTQQ 官方字典（289 条 `sysface` + 165 条 `emoji`），并结合实测 LLBot 原始日志补齐 `476=不是吧`、`479=不对不对`、`480=散味儿`（共 292 + 165 条），支持 `extra_face_map` 配置扩展。
+  - 自研 `plugins/astrbot_plugin_lumi_qq_face/`（`v0.1.0`）：以最高优先级 `priority=sys.maxsize` 就地替换顶层与 `Reply` 内的 `Face`、恢复 `mface` 摘要、按 `aiocqhttp` 规范重建 `message_str`（兼容 `wake_prefix` 剥离），并附 `on_llm_request` 历史占位符兜底。
+  - 备份并移除线上 `astrbot_plugin_qq_face_to_text`（备份于 `/home/ubuntu/astrbot/data/backups/replace-qq-face-20261221_191514/`），部署 `astrbot_plugin_lumi_qq_face` 并重启 `astrbot`（10s HTTP 200 就绪，不动 `llbot` 登录态）；日志确认加载 292+165 映射、`Heartflow` 与 `aiocqhttp` 正常重连、AGY OAuth 凭据完好。
+
+---
+
 ## 2026-12-16｜群聊心流插件（Heartflow）入戏警告修复与白名单群定时任务路由
 
 - **上线 Heartflow（2.5.0）并修复 `deepseek/deepseek-flash` JSON 解析警告**：
@@ -21,6 +51,9 @@
   - 在 `access_control.identity_aliases` 补齐熟人群友映射，开启 `agent_tools.enable_memorize_tool` 与 `enable_forget_tool`，`enable_full_group_capture` 保持关闭以节省总结额度。
   - 从历史停用的 `astrbot_plugin_self_learning/messages.db` 找回 2026-12-04～12-05 心流白名单群 257 条完整对话，精炼为 4 条高价值长期记忆（含架构课与称呼渊源、成员画像与专属梗）备份后写入 `livingmemory.db`（`id=48~51`）并同步写入 BM25 全文索引，实测群内精准命中且与私聊完全隔离。
   - 修复 `siliconflow_bge_m3`（`BAAI/bge-m3`，1024 维）失效 Key（`401 -> HTTP 200 OK`）并移除空 Key 重复项 `openai_embeddingsiliconflow_bge_m3`；LivingMemory 后台自动完成 `id=48~51` 向量补写（`4/4`，`0` 失败），全库 `41/41` BM25 + 向量索引一致。
+- **群聊纯打字点名 `lumi` 无反应排查与修复**：
+  - **根因**：`wake_prefix` 仅含 `["/"]`，非 `@` 直接喊 `Lumi`/`lumi` 不走原生唤醒而落入 Heartflow；Heartflow JSON 评分器收严后对简短点名呼唤打分低于 `0.60` 阈值（`0.33～0.54`）且拦截仅记 `DEBUG` 日志。
+  - **修复**：备份至 `/home/ubuntu/astrbot/data/backups/wake-heartflow-20261216_214437/`，在 `default` 与 `group_cron` 配置中将 `wake_prefix` 扩展为 `["/", "lumi", "Lumi", "LUMI"]`；同步在 Heartflow 评分提示词补入「直接点名呼唤 Lumi 给高分」规则并将拦截日志升为 `INFO`。重启 `astrbot`（9s 就绪，不动 `llbot`）后实测句中点名评分 `0.74` 通过、无意义叹气 `0.295` 拦截。
 
 ---
 

@@ -1,0 +1,9 @@
+name: astrbot_plugin_lumi_mention_follow
+display_name: Lumi 群聊单独@跟进唤醒
+desc: 修复群聊中先单独 @Lumi（或单独喊 Lumi）再紧接着发下一条消息时无法识别为对 Lumi 说话的问题；按“群+发送者”精准绑定短时等待窗口，防跨人误抢，支持后续纯文字、图片与 QQ 表情。
+version: v0.1.0
+author: Lumi
+astrbot_version: ">=4.24,<5"
+support_platforms:
+  - aiocqhttp
+  - weixin_oc

@@ -1,0 +1,22 @@
+{
+  "enabled": {
+    "description": "启用 QQ 官方表情与商城表情识别转换",
+    "type": "bool",
+    "default": true
+  },
+  "enable_mface_summary": {
+    "description": "从原始 OneBot 消息中还原被忽略的 QQ 商城表情摘要（mface）",
+    "type": "bool",
+    "default": true
+  },
+  "enable_reply_face": {
+    "description": "同时还原引用消息（Reply）内部包含的 QQ 官方表情",
+    "type": "bool",
+    "default": true
+  },
+  "extra_face_map": {
+    "description": "补充或覆盖的新增 QQ 表情映射，每行一条「ID=名称」（如 459=新表情名）",
+    "type": "list",
+    "default": []
+  }
+}
